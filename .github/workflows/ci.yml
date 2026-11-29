@@ -33,6 +33,12 @@ jobs:
       - name: Build (play/apk, debug/release)
         run: ./gradlew assemblePlayDebug assembleApkDebug assemblePlayRelease assembleApkRelease assemblePlayMedicao --stacktrace
 
+      - name: APKs (download para instalar)
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: app/build/outputs/apk/**/*.apk
+
       - name: Testes JVM
         run: ./gradlew test --continue
 
@@ -71,11 +77,6 @@ jobs:
             permissions.txt
           if-no-files-found: ignore
 
-      - name: APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: apks
-          path: app/build/outputs/apk/**/*.apk
 
   instrumented:
     name: Testes instrumentados (API ${{ matrix.api }})
