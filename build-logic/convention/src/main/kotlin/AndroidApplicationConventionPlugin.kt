@@ -7,7 +7,12 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
         extensions.configure<ApplicationExtension> {
-            compileSdk = libs.int("compileSdk")
+            // Compose 1.13 exige compilar contra a API 37.1 (versão menor da plataforma).
+            compileSdk {
+                version = release(libs.int("compileSdk")) {
+                    minorApiLevel = libs.int("compileSdkMinor")
+                }
+            }
             defaultConfig {
                 minSdk = libs.int("minSdk")
                 targetSdk = libs.int("targetSdk")

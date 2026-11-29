@@ -8,7 +8,12 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.library")
         extensions.configure<LibraryExtension> {
-            compileSdk = libs.int("compileSdk")
+            // Compose 1.13 exige compilar contra a API 37.1 (versão menor da plataforma).
+            compileSdk {
+                version = release(libs.int("compileSdk")) {
+                    minorApiLevel = libs.int("compileSdkMinor")
+                }
+            }
             defaultConfig {
                 minSdk = libs.int("minSdk")
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
