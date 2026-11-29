@@ -43,9 +43,15 @@ object DataStoreModule {
     @Provides
     @Singleton
     fun userPreferencesStore(@ApplicationContext context: Context): DataStore<UserPreferences> =
-        DataStoreFactory.create(
-            serializer = UserPreferencesSerializer(),
-            corruptionHandler = ReplaceFileCorruptionHandler { UserPreferences() },
-            produceFile = { context.dataStoreFile(FILE_NAME) },
-        )
+        // Um único DataStore por arquivo no processo (o DataStore proíbe dois ativos no mesmo arquivo;
+        // nos testes Hilt cada teste cria um novo componente).
+        instance ?: synchronized(this) {
+            instance ?: DataStoreFactory.create(
+                serializer = UserPreferencesSerializer(),
+                corruptionHandler = ReplaceFileCorruptionHandler { UserPreferences() },
+                produceFile = { context.dataStoreFile(FILE_NAME) },
+            ).also { instance = it }
+        }
+
+    @Volatile private var instance: DataStore<UserPreferences>? = null
 }
