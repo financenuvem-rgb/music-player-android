@@ -60,4 +60,23 @@
     <string name="preset_acoustic">Acústico</string>
     <string name="preset_car">Carro</string>
     <string name="preset_night">Noite</string>
+
+    <!-- Interface provisória de uso -->
+    <string name="welcome_title">Suas músicas, offline</string>
+    <string name="tab_songs">Músicas</string>
+    <string name="tab_albums">Álbuns</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_diagnostics">Diagnóstico</string>
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_shuffle_all">Aleatório</string>
+    <string name="library_empty">Nenhuma música encontrada no aparelho. Músicas com menos de 30 s são ignoradas.</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_close_player">Fechar player</string>
+    <string name="cd_shuffle">Ordem aleatória</string>
+    <string name="cd_repeat">Repetir</string>
+    <plurals name="track_count">
+        <item quantity="one">%d música</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
 </resources>

@@ -116,7 +116,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
-          script: ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue
+          script: ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue || (grep -rh -A12 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
       - name: Relatórios
         if: always()
         uses: actions/upload-artifact@v4

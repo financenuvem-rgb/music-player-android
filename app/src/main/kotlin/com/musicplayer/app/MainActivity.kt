@@ -7,22 +7,22 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.musicplayer.app.diagnostics.DiagnosticsScreen
-import com.musicplayer.app.diagnostics.DiagnosticsViewModel
+import com.musicplayer.app.ui.AppScreen
+import com.musicplayer.app.ui.LibraryViewModel
 import com.musicplayer.core.designsystem.theme.ArcticTheme
 import dagger.hilt.android.AndroidEntryPoint
 
-/** F1: abre a tela técnica de diagnóstico. A navegação e as telas finais começam na F2. */
+/** Abre a interface provisória de uso; a aba Diagnóstico mantém a tela técnica da F1. Telas finais na F2. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val vm: DiagnosticsViewModel = hiltViewModel()
-            val state by vm.state.collectAsStateWithLifecycle()
-            ArcticTheme(themeMode = state.themeMode) {
-                DiagnosticsScreen(state = state, actions = vm)
+            val vm: LibraryViewModel = hiltViewModel()
+            val theme by vm.themeMode.collectAsStateWithLifecycle()
+            ArcticTheme(themeMode = theme) {
+                AppScreen(vm)
             }
         }
     }

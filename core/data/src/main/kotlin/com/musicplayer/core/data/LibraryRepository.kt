@@ -12,6 +12,9 @@ import com.musicplayer.core.model.Track
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import com.musicplayer.core.model.AlbumSummary
+import com.musicplayer.core.model.ArtistSummary
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -34,6 +37,20 @@ class LibraryRepository @Inject constructor(
     private val mutex = Mutex()
 
     val trackCount: Flow<Int> = dao.observeTrackCount()
+
+    val tracks: Flow<List<Track>> = dao.observeAllTracks().map { list -> list.map { it.asModel() } }
+
+    val albums: Flow<List<AlbumSummary>> = dao.observeAlbumRows().map { rows ->
+        rows.map { r -> AlbumSummary(r.album.key, r.album.name, r.album.artist, r.album.trackCount, r.album.year, r.artUri) }
+    }
+
+    val artists: Flow<List<ArtistSummary>> = dao.observeArtistRows().map { rows ->
+        rows.map { r -> ArtistSummary(r.artist.key, r.artist.name, r.artist.trackCount, r.artUri) }
+    }
+
+    suspend fun albumTracks(key: String): List<Track> = dao.tracksByAlbum(key).map { it.asModel() }
+
+    suspend fun artistTracks(key: String): List<Track> = dao.tracksByArtist(key).map { it.asModel() }
 
     /** Sinal de mudança do MediaStore (ContentObserver) para reindexar com o app aberto. */
     fun mediaChanges(): Flow<Unit> = source.changes()
@@ -93,8 +110,9 @@ class LibraryRepository @Inject constructor(
 
     suspend fun track(id: Long): Track? = dao.track(id)?.asModel()
 
+    /** Busca em lotes (limite de variáveis do SQLite) preservando a ordem pedida. */
     suspend fun tracks(ids: List<Long>): List<Track> {
-        val byId = dao.tracks(ids).associateBy { it.id }
+        val byId = ids.distinct().chunked(500).flatMap { dao.tracks(it) }.associateBy { it.id }
         return ids.mapNotNull { byId[it]?.asModel() }
     }
 

@@ -17,6 +17,16 @@ import kotlinx.coroutines.flow.Flow
 
 data class MediaStoreIdMapping(val id: Long, val mediaStoreId: Long)
 
+data class AlbumRow(
+    @androidx.room.Embedded val album: AlbumEntity,
+    val artUri: String?,
+)
+
+data class ArtistRow(
+    @androidx.room.Embedded val artist: ArtistEntity,
+    val artUri: String?,
+)
+
 /** Snapshot derivado de uma varredura, aplicado de forma atômica. */
 data class LibrarySnapshot(
     val tracks: List<TrackEntity>,
@@ -68,6 +78,31 @@ abstract class LibraryDao {
 
     @Query("SELECT * FROM artist ORDER BY name COLLATE NOCASE")
     abstract fun observeArtists(): Flow<List<ArtistEntity>>
+
+    @Query("SELECT * FROM track WHERE isHidden = 0 ORDER BY title COLLATE NOCASE")
+    abstract fun observeAllTracks(): Flow<List<TrackEntity>>
+
+    @Query(
+        """
+        SELECT album.*, (SELECT t.uri FROM track t WHERE t.albumKey = album.`key` AND t.isHidden = 0 LIMIT 1) AS artUri
+        FROM album ORDER BY album.name COLLATE NOCASE
+        """,
+    )
+    abstract fun observeAlbumRows(): Flow<List<AlbumRow>>
+
+    @Query(
+        """
+        SELECT artist.*, (SELECT t.uri FROM track t WHERE t.artistKey = artist.`key` AND t.isHidden = 0 LIMIT 1) AS artUri
+        FROM artist ORDER BY artist.name COLLATE NOCASE
+        """,
+    )
+    abstract fun observeArtistRows(): Flow<List<ArtistRow>>
+
+    @Query("SELECT * FROM track WHERE albumKey = :key AND isHidden = 0 ORDER BY discNo, trackNo, title COLLATE NOCASE")
+    abstract suspend fun tracksByAlbum(key: String): List<TrackEntity>
+
+    @Query("SELECT * FROM track WHERE artistKey = :key AND isHidden = 0 ORDER BY album COLLATE NOCASE, discNo, trackNo, title COLLATE NOCASE")
+    abstract suspend fun tracksByArtist(key: String): List<TrackEntity>
 
     @Query("SELECT * FROM genre ORDER BY name COLLATE NOCASE")
     abstract fun observeGenres(): Flow<List<GenreEntity>>

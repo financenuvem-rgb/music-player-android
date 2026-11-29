@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.musicplayer.core.model.RepeatMode
 import com.musicplayer.core.model.Track
 import com.musicplayer.core.playback.PlaybackService.Companion.toMediaItem
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -23,6 +24,11 @@ data class NowPlaying(
     val artist: String? = null,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    val trackId: Long? = null,
+    val shuffle: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF,
+    val hasNext: Boolean = false,
+    val hasPrevious: Boolean = false,
 )
 
 /**
@@ -49,17 +55,38 @@ class PlaybackConnection @Inject constructor(
         return c
     }
 
-    fun play(tracks: List<Track>, startIndex: Int = 0) {
+    /** Toca [tracks] a partir de [startIndex]. Listas muito grandes viram uma janela de até [MAX_QUEUE] faixas. */
+    fun play(tracks: List<Track>, startIndex: Int = 0, shuffle: Boolean = false) {
         val c = controller ?: return
-        c.setMediaItems(tracks.map { MediaItem.Builder().setMediaId(it.toMediaItem().mediaId).build() }, startIndex, 0)
+        val from = (startIndex - MAX_QUEUE / 2).coerceIn(0, (tracks.size - MAX_QUEUE).coerceAtLeast(0))
+        val window = tracks.subList(from, minOf(tracks.size, from + MAX_QUEUE))
+        val index = if (shuffle) (window.indices).random() else startIndex - from
+        c.setMediaItems(window.map { MediaItem.Builder().setMediaId(it.toMediaItem().mediaId).build() }, index, 0)
+        c.shuffleModeEnabled = shuffle || c.shuffleModeEnabled
         c.prepare()
         c.play()
     }
 
+    fun seekTo(positionMs: Long) = controller?.seekTo(positionMs)
+
+    fun toggleShuffle() = controller?.run { shuffleModeEnabled = !shuffleModeEnabled }
+
+    fun cycleRepeat() = controller?.run {
+        repeatMode = when (repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
     fun togglePlayPause() = controller?.run { if (isPlaying) pause() else play() }
     fun next() = controller?.seekToNextMediaItem()
-    fun previous() = controller?.seekToPreviousMediaItem()
+    fun previous() = controller?.seekToPrevious()
     fun refresh() = controller?.let(::publish)
+
+    private companion object {
+        const val MAX_QUEUE = 1_000
+    }
 
     fun release() {
         controller?.release()
@@ -75,6 +102,15 @@ class PlaybackConnection @Inject constructor(
             artist = p.mediaMetadata.artist?.toString(),
             positionMs = p.currentPosition,
             durationMs = p.duration.coerceAtLeast(0),
+            trackId = p.currentMediaItem?.mediaId?.removePrefix(PlaybackService.TRACK_PREFIX)?.toLongOrNull(),
+            shuffle = p.shuffleModeEnabled,
+            repeatMode = when (p.repeatMode) {
+                Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                else -> RepeatMode.OFF
+            },
+            hasNext = p.hasNextMediaItem(),
+            hasPrevious = p.hasPreviousMediaItem() || p.currentPosition > 3_000,
         )
     }
 }

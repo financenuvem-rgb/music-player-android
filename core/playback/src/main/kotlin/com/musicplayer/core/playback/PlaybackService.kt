@@ -26,6 +26,11 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.musicplayer.core.audio.EqualizerController
 import com.musicplayer.core.common.PROBE_LOG_TAG
 import com.musicplayer.core.data.LibraryRepository
+import com.musicplayer.core.data.PlaybackStateRepository
+import com.musicplayer.core.common.ApplicationScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import com.musicplayer.core.model.Track
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -46,6 +51,8 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var equalizer: EqualizerController
+    @Inject lateinit var savedState: PlaybackStateRepository
+    @Inject @field:ApplicationScope lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaLibrarySession? = null
@@ -72,6 +79,58 @@ class PlaybackService : MediaLibraryService() {
         })
         equalizer.onAudioSession(player.audioSessionId)
         session = MediaLibrarySession.Builder(this, player, LibraryCallback()).build()
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED)) saveQueue(player)
+                else if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) savePosition(player)
+            }
+        })
+        restoreQueue(player)
+        // Posição salva a cada 10 s durante a reprodução (retomada com tolerância de segundos).
+        scope.launch {
+            while (isActive) {
+                delay(10_000)
+                session?.player?.let { if (it.isPlaying) savePosition(it) }
+            }
+        }
+    }
+
+    private var restoring = false
+
+    /** Retomada: a última fila volta pausada na mesma faixa e posição. */
+    private fun restoreQueue(player: ExoPlayer) {
+        restoring = true
+        scope.launch {
+            val saved = runCatching { savedState.restore() }.getOrNull()
+            if (saved != null && player.mediaItemCount == 0) {
+                player.setMediaItems(saved.tracks.map { it.toMediaItem() }, saved.index, saved.positionMs)
+                player.shuffleModeEnabled = saved.shuffle
+                player.repeatMode = saved.repeatMode
+                player.prepare()
+            }
+            restoring = false
+        }
+    }
+
+    private fun queueTrackIds(player: Player): List<Long> =
+        (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.removePrefix(TRACK_PREFIX).toLongOrNull() }
+
+    private fun saveQueue(player: Player) {
+        if (restoring) return
+        val ids = queueTrackIds(player)
+        val index = player.currentMediaItemIndex; val pos = player.currentPosition
+        val shuffle = player.shuffleModeEnabled; val repeat = player.repeatMode
+        appScope.launch {
+            runCatching { savedState.save(library.tracks(ids), index, pos, shuffle, repeat) }
+        }
+    }
+
+    private fun savePosition(player: Player) {
+        if (restoring || player.mediaItemCount == 0) return
+        val index = player.currentMediaItemIndex; val pos = player.currentPosition
+        val shuffle = player.shuffleModeEnabled; val repeat = player.repeatMode
+        appScope.launch { runCatching { savedState.savePosition(index, pos, shuffle, repeat) } }
     }
 
     private fun buildPlayer(context: Context): ExoPlayer {
@@ -109,6 +168,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        session?.player?.let(::savePosition)
         session?.run {
             player.release()
             release()
@@ -154,10 +214,13 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> = scope.future {
+            // Resolução em lote: listas grandes (fila da biblioteca inteira) sem uma consulta por faixa.
+            val ids = mediaItems.mapNotNull { it.mediaId.removePrefix(TRACK_PREFIX).toLongOrNull() }
+            val byId = library.tracks(ids).associateBy { it.id }
             mediaItems.map { item ->
                 if (item.localConfiguration != null) return@map item
                 val id = item.mediaId.removePrefix(TRACK_PREFIX).toLongOrNull()
-                id?.let { library.track(it) }?.toMediaItem() ?: item
+                id?.let { byId[it] }?.toMediaItem() ?: item
             }.toMutableList()
         }
     }

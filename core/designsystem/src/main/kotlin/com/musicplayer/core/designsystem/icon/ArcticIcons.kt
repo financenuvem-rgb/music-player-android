@@ -8,4 +8,11 @@ object ArcticIcons {
     val Pause = R.drawable.ic_pause
     val Next = R.drawable.ic_next
     val Previous = R.drawable.ic_previous
+    val Shuffle = R.drawable.ic_shuffle
+    val Repeat = R.drawable.ic_repeat
+    val RepeatOne = R.drawable.ic_repeat_one
+    val MusicNote = R.drawable.ic_music_note
+    val ExpandMore = R.drawable.ic_expand_more
+    val Back = R.drawable.ic_arrow_back
+    val Search = R.drawable.ic_search
 }

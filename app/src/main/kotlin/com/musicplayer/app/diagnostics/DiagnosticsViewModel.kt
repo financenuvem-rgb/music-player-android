@@ -206,7 +206,4 @@ class DiagnosticsViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() {
-        playback.release()
-    }
 }
