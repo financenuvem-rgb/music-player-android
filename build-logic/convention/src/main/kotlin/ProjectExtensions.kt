@@ -1,5 +1,7 @@
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.getByType
@@ -27,5 +29,16 @@ internal fun Project.configureKotlin() {
         options.freeCompilerArgs.addAll(
             "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
         )
+    }
+}
+
+/** Falhas com stack completo e saída dos testes no log do CI (as medições impressas vão para os relatórios). */
+internal fun Project.configureTests() {
+    tasks.withType<Test>().configureEach {
+        testLogging {
+            events("failed", "skipped")
+            exceptionFormat = TestExceptionFormat.FULL
+            showStandardStreams = true
+        }
     }
 }

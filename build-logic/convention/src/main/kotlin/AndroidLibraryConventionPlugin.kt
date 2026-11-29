@@ -26,6 +26,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             testOptions { unitTests.isReturnDefaultValues = true }
         }
         configureKotlin()
+        configureTests()
         dependencies {
             add("testImplementation", libs.lib("junit"))
             add("testImplementation", libs.lib("truth"))

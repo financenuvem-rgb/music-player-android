@@ -66,7 +66,9 @@ class CustomEqAudioProcessor : BaseAudioProcessor() {
         if (dirty) {
             dirty = false
             val target = if (enabled) preset else EqDefaults.SYSTEM_PRESETS.first()
-            c.setDesign(GraphicEqDesigner.design(target, format.sampleRate))
+            val design = GraphicEqDesigner.design(target, format.sampleRate)
+            // Já em bypass e continua plano: nada a fazer (evita transição desnecessária).
+            if (!(design.isIdentity && c.isIdentity)) c.setDesign(design)
         }
         if (c.isIdentity) {
             // Bypass bit a bit.
@@ -90,7 +92,7 @@ class CustomEqAudioProcessor : BaseAudioProcessor() {
         if (isFloat) {
             for (i in 0 until samples) out.putFloat(floatScratch[i])
         } else {
-            for (i in 0 until samples) out.putShort((floatScratch[i] * 32767f).toInt().coerceIn(-32768, 32767).toShort())
+            for (i in 0 until samples) out.putShort((floatScratch[i] * 32768f).toInt().coerceIn(-32768, 32767).toShort())
         }
         out.flip()
         processingNanos += System.nanoTime() - t0
