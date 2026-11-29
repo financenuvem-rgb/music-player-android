@@ -7,8 +7,10 @@ import com.musicplayer.core.common.PROBE_LOG_TAG
 import com.musicplayer.core.model.EqDefaults
 import com.musicplayer.core.model.EqEngineType
 import com.musicplayer.core.model.EqPreset
-import javax.inject.Inject
-import javax.inject.Singleton
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,8 +27,15 @@ data class EqStatus(
  * ([customProcessor]) ao ExoPlayer e informa a sessão de áudio ([onAudioSession]); a tela técnica
  * escolhe o motor e o preset. Os dois motores nunca ficam ativos ao mesmo tempo.
  */
-@Singleton
-class EqualizerController @Inject constructor() {
+class EqualizerController private constructor() {
+    companion object {
+        /**
+         * Uma instância por processo: o processador entregue ao ExoPlayer e o estado do EQ precisam ser os
+         * mesmos para o serviço e para a interface, mesmo quando o Hilt recria componentes (testes).
+         */
+        val shared: EqualizerController by lazy { EqualizerController() }
+    }
+
     val customProcessor = CustomEqAudioProcessor()
     private val audioFx = AudioFxEqualizerEngine()
 
@@ -67,4 +76,10 @@ class EqualizerController @Inject constructor() {
         }
         _status.value = s.copy(audioFx = fxState)
     }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object EqualizerModule {
+    @Provides fun equalizerController(): EqualizerController = EqualizerController.shared
 }
