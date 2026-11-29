@@ -5,7 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for a in com/android/tools/build/gradle androidx/compose/compose-bom androidx/media3/media3-exoplayer androidx/room/room-runtime androidx/datastore/datastore androidx/activity/activity-compose androidx/core/core-ktx androidx/lifecycle/lifecycle-runtime-compose androidx/navigation/navigation-compose androidx/hilt/hilt-navigation-compose androidx/hilt/hilt-lifecycle-viewmodel-compose androidx/test/core androidx/test/runner androidx/test/ext/junit androidx/benchmark/benchmark-macro-junit4 androidx/core/core-splashscreen androidx/sqlite/sqlite-bundled; do
-            echo "$a: $(curl -s https://dl.google.com/dl/android/maven2/$a/maven-metadata.xml | grep -oP '<version>\K[^<]+' | grep -vE 'alpha|beta|rc|dev' | tail -3 | tr '\n' ' ')"
+          curl -sL https://dl.google.com/android/studio/metadata/distributions.json -o dist.json
+          python3 -c "
+          import json
+          d=json.load(open('dist.json'))
+          for e in d: print(e.get('apiLevel'), e.get('name'), e.get('version'), e.get('distributionPercentage'))
+          "
+          echo '--- statcounter BR (Android version, mobile+tablet)'
+          for t in 'Mobile' 'Mobile+Tablet'; do
+            curl -sL "https://gs.statcounter.com/chart.php?device=${t}&device_hidden=mobile&statType_hidden=android_version&region_hidden=BR&granularity=monthly&statType=Android%20Version&region=Brazil&fromInt=202511&toInt=202611&fromMonthYear=2025-11&toMonthYear=2026-11&csv=1" | head -20
           done
-          echo "SDK:"; ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools; java -version 2>&1 | head -1
+          echo '--- statcounter mundo'
+          curl -sL "https://gs.statcounter.com/chart.php?device=Mobile&device_hidden=mobile&statType_hidden=android_version&region_hidden=ww&granularity=monthly&statType=Android%20Version&region=Worldwide&fromInt=202511&toInt=202611&fromMonthYear=2025-11&toMonthYear=2026-11&csv=1" | head -20
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist.json }
