@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seção 23: backup automático só das preferências; banco excluído (índice inválido em outro aparelho). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/user_preferences.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/user_preferences.json" />
+    </device-transfer>
+</data-extraction-rules>
