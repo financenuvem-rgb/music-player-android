@@ -1,0 +1,11 @@
+name: probe
+on: { push: { branches: [ 'probe/**' ] } }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for a in com/android/tools/build/gradle androidx/compose/compose-bom androidx/media3/media3-exoplayer androidx/room/room-runtime androidx/datastore/datastore androidx/activity/activity-compose androidx/core/core-ktx androidx/lifecycle/lifecycle-runtime-compose androidx/navigation/navigation-compose androidx/hilt/hilt-navigation-compose androidx/hilt/hilt-lifecycle-viewmodel-compose androidx/test/core androidx/test/runner androidx/test/ext/junit androidx/benchmark/benchmark-macro-junit4 androidx/core/core-splashscreen androidx/sqlite/sqlite-bundled; do
+            echo "$a: $(curl -s https://dl.google.com/dl/android/maven2/$a/maven-metadata.xml | grep -oP '<version>\K[^<]+' | grep -vE 'alpha|beta|rc|dev' | tail -3 | tr '\n' ' ')"
+          done
+          echo "SDK:"; ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools; java -version 2>&1 | head -1
