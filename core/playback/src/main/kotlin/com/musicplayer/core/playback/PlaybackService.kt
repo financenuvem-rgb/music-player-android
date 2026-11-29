@@ -13,6 +13,7 @@ import android.media.AudioManager
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.LibraryResult
@@ -56,6 +57,17 @@ class PlaybackService : MediaLibraryService() {
             override fun onAudioSessionIdChanged(audioSessionId: Int) = equalizer.onAudioSession(audioSessionId)
             override fun onPlaybackStateChanged(playbackState: Int) {
                 Log.i(PROBE_LOG_TAG, "player_state=$playbackState")
+            }
+        })
+        // Critério do player (seção 36): nenhum underrun registrado. Cada ocorrência vai para o log de medição.
+        player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioUnderrun(
+                eventTime: AnalyticsListener.EventTime,
+                bufferSize: Int,
+                bufferSizeMs: Long,
+                elapsedSinceLastFeedMs: Long,
+            ) {
+                Log.w(PROBE_LOG_TAG, "audio_underrun bufferMs=$bufferSizeMs sinceLastFeedMs=$elapsedSinceLastFeedMs")
             }
         })
         equalizer.onAudioSession(player.audioSessionId)
