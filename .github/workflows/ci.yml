@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build (play/apk, debug/release)
@@ -91,6 +93,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: Habilitar KVM
         run: |
