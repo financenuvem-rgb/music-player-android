@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Idioma padrão: português do Brasil (seção 25). Nenhum texto fixo no código. -->
+<resources>
+    <string name="app_name">Music Player</string>
+
+    <string name="diag_title">Diagnóstico técnico (F1)</string>
+    <string name="diag_subtitle">Tela de testes da fundação. Não é a interface final.</string>
+    <string name="diag_build">Versão %1$s · canal %2$s · Android %3$d</string>
+
+    <string name="section_theme">Tema</string>
+    <string name="theme_system">Automático</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+
+    <string name="section_permission">Permissão de áudio</string>
+    <string name="permission_granted">Permissão concedida</string>
+    <string name="permission_denied">Sem permissão: a biblioteca fica vazia até liberar o acesso às músicas.</string>
+    <string name="permission_request">Permitir acesso às músicas</string>
+    <string name="permission_settings">Abrir configurações do app</string>
+
+    <string name="section_library">Biblioteca</string>
+    <string name="library_count">%1$d faixas no índice</string>
+    <string name="library_index">Indexar agora</string>
+    <string name="library_indexing">Indexando…</string>
+    <string name="library_result">Última indexação: %1$d faixas (+%2$d / −%3$d, %4$d ignoradas). Leitura %5$d ms, gravação %6$d ms.</string>
+    <string name="library_skipped">Biblioteca sem mudanças desde a última indexação.</string>
+
+    <string name="section_search">Busca</string>
+    <string name="search_hint">Título, artista, álbum ou compositor</string>
+    <string name="search_empty">Nenhuma faixa encontrada</string>
+    <string name="search_time">%1$d resultados em %2$.1f ms</string>
+    <string name="search_benchmark">Medir busca (100 consultas)</string>
+    <string name="search_benchmark_result">Busca: p50 %1$.1f ms · p90 %2$.1f ms · máx %3$.1f ms</string>
+
+    <string name="section_playback">Reprodução</string>
+    <string name="playback_idle">Nada tocando</string>
+    <string name="playback_connecting">Conectando ao serviço…</string>
+    <string name="cd_play">Tocar</string>
+    <string name="cd_pause">Pausar</string>
+    <string name="cd_next">Próxima</string>
+    <string name="cd_previous">Anterior</string>
+
+    <string name="section_eq">Equalizador (prova técnica)</string>
+    <string name="eq_engine_off">Desligado</string>
+    <string name="eq_engine_audiofx">A · audiofx</string>
+    <string name="eq_engine_custom">B · EQ próprio</string>
+    <string name="eq_audiofx_caps">Aparelho: %1$d bandas (%2$s), faixa %3$.1f a %4$.1f dB</string>
+    <string name="eq_audiofx_readback">Aplicado: %1$s · Lido do efeito: %2$s</string>
+    <string name="eq_audiofx_unavailable">Equalizador do sistema indisponível neste aparelho: %1$s</string>
+    <string name="eq_custom_stats">EQ próprio: %1$.2f%% de CPU de um núcleo durante a reprodução · menor ganho do limitador %2$.2f</string>
+    <string name="eq_benchmark">Medir custo do EQ próprio</string>
+    <string name="eq_benchmark_result">EQ próprio: 30 s estéreo 48 kHz em %1$d ms (%2$.0f× tempo real)</string>
+    <string name="eq_device_effects">Efeitos declarados pelo aparelho: %1$s</string>
+    <string name="eq_hint">Selecione o motor e o preset; a troca vale na hora. Use o roteiro docs/roteiros/R1-medicoes.md.</string>
+
+    <string name="preset_flat">Plano</string>
+    <string name="preset_bass">Graves</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_acoustic">Acústico</string>
+    <string name="preset_car">Carro</string>
+    <string name="preset_night">Noite</string>
+
+    <!-- Interface provisória de uso -->
+    <string name="welcome_title">Suas músicas, offline</string>
+    <string name="tab_songs">Músicas</string>
+    <string name="tab_albums">Álbuns</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_diagnostics">Diagnóstico</string>
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_shuffle_all">Aleatório</string>
+    <string name="library_empty">Nenhuma música encontrada no aparelho. Músicas com menos de 30 s são ignoradas.</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_close_player">Fechar player</string>
+    <string name="cd_shuffle">Ordem aleatória</string>
+    <string name="cd_repeat">Repetir</string>
+    <plurals name="track_count">
+        <item quantity="one">%d música</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+</resources>

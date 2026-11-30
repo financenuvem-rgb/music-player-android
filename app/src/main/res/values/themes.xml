@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MusicPlayer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/arctic_background</item>
+    </style>
+    <color name="arctic_background">#F4F7FA</color>
+    <color name="arctic_primary">#2F6FA8</color>
+    <color name="arctic_deep">#16324F</color>
+</resources>
