@@ -112,7 +112,8 @@ class PlaybackServiceTest {
                 is AudioFxState.Ready -> {
                     println("MP-Probe emulador: audiofx ${fx.capabilities} aplicado=${fx.appliedDb} lido=${fx.readBackDb}")
                     assertThat(fx.readBackDb).hasSize(fx.capabilities.bandCentersHz.size)
-                    fx.appliedDb.zip(fx.readBackDb).forEach { (a, r) -> assertThat(r.toDouble()).isWithin(0.11).of(a.toDouble()) }
+                    // O efeito do aparelho pode arredondar o nível (no emulador API 26: passos de 1 dB). Diferença > 1 dB = falha.
+                    fx.appliedDb.zip(fx.readBackDb).forEach { (a, r) -> assertThat(r.toDouble()).isWithin(1.0).of(a.toDouble()) }
                 }
                 is AudioFxState.Unavailable -> println("MP-Probe emulador: audiofx indisponível: ${fx.reason}")
                 AudioFxState.Detached -> error("audiofx deveria ter sido avaliado com sessão de áudio ativa")
