@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import com.musicplayer.core.database.dao.EqPresetDao
 import com.musicplayer.core.database.dao.LibraryDao
+import com.musicplayer.core.database.dao.LyricsDao
 import com.musicplayer.core.database.dao.PlaybackDao
 import com.musicplayer.core.database.dao.UserDataDao
 import com.musicplayer.core.database.entity.AlbumEntity
@@ -47,6 +48,7 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun playbackDao(): PlaybackDao
     abstract fun eqPresetDao(): EqPresetDao
     abstract fun userDataDao(): UserDataDao
+    abstract fun lyricsDao(): LyricsDao
 
     companion object {
         const val VERSION = 1

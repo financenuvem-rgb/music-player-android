@@ -36,13 +36,15 @@ object TestAudio {
     }
 
     /** MP3 mudo com etiquetas e, se houver, capa embutida, como uma música comprada ou baixada. */
-    fun mp3(title: String, artist: String, album: String, trackNo: Int, cover: ByteArray?, seconds: Int = 31): ByteArray {
+    fun mp3(title: String, artist: String, album: String, trackNo: Int, cover: ByteArray?, seconds: Int = 31, lyrics: String? = null): ByteArray {
         fun frame(id: String, body: ByteArray) = ByteArrayOutputStream().apply {
             write(id.toByteArray()); write(ByteBuffer.allocate(4).putInt(body.size).array()); write(byteArrayOf(0, 0)); write(body)
         }.toByteArray()
         fun text(id: String, value: String) = frame(id, byteArrayOf(1) + value.toByteArray(Charsets.UTF_16))
         val frames = ByteArrayOutputStream().apply {
             write(text("TIT2", title)); write(text("TPE1", artist)); write(text("TALB", album)); write(text("TRCK", trackNo.toString()))
+            // Letra sem tempo (USLT): codificação, idioma, descrição vazia e texto.
+            if (lyrics != null) write(frame("USLT", byteArrayOf(1) + "por".toByteArray() + byteArrayOf(-2, -1, 0, 0) + lyrics.toByteArray(Charsets.UTF_16)))
             if (cover != null) write(frame("APIC", byteArrayOf(0) + "image/jpeg".toByteArray() + byteArrayOf(0, 3, 0) + cover))
         }.toByteArray()
         val size = frames.size

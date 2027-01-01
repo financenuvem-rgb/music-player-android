@@ -85,6 +85,8 @@ class PlaybackServiceTest {
             list
         }
         assertThat(active.any { it.notification.extras.containsKey("android.mediaSession") }).isTrue()
+        // Tocar na notificação precisa abrir o app.
+        assertThat(active.first { it.notification.extras.containsKey("android.mediaSession") }.notification.contentIntent).isNotNull()
 
         main { controller.pause() }
         delay(300)

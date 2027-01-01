@@ -66,7 +66,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, onLightIcons: (Boolean) -> Unit) {
+fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit, onLightIcons: (Boolean) -> Unit) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val immersive = prefs.playerLayout == PlayerLayout.IMMERSIVE
     val cover by rememberCover(track?.uri, 400.dp)
@@ -90,7 +90,7 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                 val side = maxHeight
                 Row {
                     SwipeCover(track?.uri, vm, now, Modifier.width(side).fillMaxHeight().padding(Spacing.l), MaterialTheme.shapes.medium)
-                    Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.weight(1f).heightIn(min = side).statusBarsPadding().navigationBarsPadding(), showClose = true)
+                    Controls(vm, now, track, colors, onClose, onOpenQueue, onOpenLyrics, Modifier.weight(1f).heightIn(min = side).statusBarsPadding().navigationBarsPadding(), showClose = true)
                 }
             } else {
                 // A capa cede altura aos controles em telas baixas.
@@ -108,7 +108,7 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                             Box(Modifier.fillMaxWidth().height(coverHeight).background(Brush.verticalGradient(0.55f to background.copy(alpha = 0f), 1f to background)))
                         }
                     }
-                    Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.fillMaxWidth().heightIn(min = rest).navigationBarsPadding(), showClose = false)
+                    Controls(vm, now, track, colors, onClose, onOpenQueue, onOpenLyrics, Modifier.fillMaxWidth().heightIn(min = rest).navigationBarsPadding(), showClose = false)
                 }
                 if (cover != null && !immersive) CoverTopScrim()
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +149,7 @@ private val CONTROLS_HEIGHT = 316.dp
 
 @Composable
 private fun Controls(
-    vm: LibraryViewModel, now: NowPlaying, track: Track?, colors: PlayerColors, onClose: () -> Unit, onOpenQueue: () -> Unit, modifier: Modifier, showClose: Boolean,
+    vm: LibraryViewModel, now: NowPlaying, track: Track?, colors: PlayerColors, onClose: () -> Unit, onOpenQueue: () -> Unit, onOpenLyrics: () -> Unit, modifier: Modifier, showClose: Boolean,
 ) {
     val favorite by vm.isFavorite.collectAsStateWithLifecycle()
     val timer by vm.timer.collectAsStateWithLifecycle()
@@ -172,6 +172,7 @@ private fun Controls(
         SeekBar(now.positionMs, now.durationMs, colors, vm::seekTo, Modifier.padding(vertical = Spacing.s))
         MainControls(now, colors, vm)
         Row(Modifier.fillMaxWidth()) {
+            SecondaryAction(ArcticIcons.Lyrics, stringResource(R.string.lyrics_title), colors.content, onOpenLyrics, Modifier.weight(1f))
             SecondaryAction(ArcticIcons.Queue, stringResource(R.string.queue_title), colors.content, onOpenQueue, Modifier.weight(1f))
             SecondaryAction(
                 ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), colors.content, { track?.let { vm.askPlaylist(listOf(it)) } }, Modifier.weight(1f),

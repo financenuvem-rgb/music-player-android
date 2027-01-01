@@ -1,6 +1,8 @@
 package com.musicplayer.core.playback
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
@@ -104,7 +106,7 @@ class PlaybackService : MediaLibraryService() {
             }
         })
         equalizer.onAudioSession(player.audioSessionId)
-        session = MediaLibrarySession.Builder(this, player, LibraryCallback()).build().also {
+        session = MediaLibrarySession.Builder(this, player, LibraryCallback()).apply { openPlayer()?.let(::setSessionActivity) }.build().also {
             showButtons(it, player)
             announceChanges(it)
         }
@@ -126,6 +128,13 @@ class PlaybackService : MediaLibraryService() {
                 session?.player?.let { if (it.isPlaying) savePosition(it) }
             }
         }
+    }
+
+    /** Toque na notificação, na tela bloqueada ou nos controles do sistema abre o app no player. */
+    private fun openPlayer(): PendingIntent? {
+        val activity = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return null
+        val intent = Intent(ACTION_OPEN_PLAYER).setComponent(activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     /** Agitar para trocar: o sensor só fica ligado com a função ativa e música tocando. */
@@ -515,6 +524,7 @@ class PlaybackService : MediaLibraryService() {
         private val FAVORITE = SessionCommand("com.musicplayer.FAVORITE", Bundle.EMPTY)
         private val SHUFFLE = SessionCommand("com.musicplayer.SHUFFLE", Bundle.EMPTY)
         private val REPEAT = SessionCommand("com.musicplayer.REPEAT", Bundle.EMPTY)
+        const val ACTION_OPEN_PLAYER = "com.musicplayer.action.OPEN_PLAYER"
         const val TRACK_PREFIX = "track:"
 
         fun Track.toMediaItem(context: Context): MediaItem = MediaItem.Builder()

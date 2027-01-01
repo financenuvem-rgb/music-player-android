@@ -116,6 +116,12 @@ class LibraryViewModel @Inject constructor(
     /** Foto de fundo escolhida pelo usuário; nula sem foto. */
     val photo: StateFlow<PhotoBackground.Photo?> = background.photo
 
+    /** Pedido para abrir o player, vindo da notificação. */
+    private val _playerRequest = MutableStateFlow(false)
+    val playerRequest: StateFlow<Boolean> = _playerRequest.asStateFlow()
+    fun requestPlayer() { _playerRequest.value = true }
+    fun playerRequestDone() { _playerRequest.value = false }
+
     /** Música aberta na tela de cortar. */
     private val _trim = MutableStateFlow<Track?>(null)
     val trim: StateFlow<Track?> = _trim.asStateFlow()
@@ -256,6 +262,7 @@ class LibraryViewModel @Inject constructor(
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { preferences.setThemeMode(mode) } }
     fun setPlayerLayout(layout: PlayerLayout) { viewModelScope.launch { preferences.setPlayerLayout(layout) } }
     fun setShakeAction(action: ShakeAction) { viewModelScope.launch { preferences.setShakeAction(action) } }
+    fun setOnlineLyrics(on: Boolean) { viewModelScope.launch { preferences.setOnlineLyrics(on) } }
     fun setPhoto(uri: Uri) {
         viewModelScope.launch { if (!background.set(uri)) Toast.makeText(context, R.string.photo_failed, Toast.LENGTH_SHORT).show() }
     }

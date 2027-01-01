@@ -73,7 +73,7 @@ data class TrackStatsEntity(
 @Entity(tableName = "lyrics")
 data class LyricsEntity(
     @PrimaryKey val trackId: Long,
-    /** embedded, file, edited */
+    /** file, edited, online, deleted (marca sem conteúdo: a busca automática não a traz de volta) */
     val source: String,
     /** text, lrc, lrc_word */
     val format: String,

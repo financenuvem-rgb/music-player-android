@@ -2,7 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Seção 23: sem INTERNET no MVP (verificado no CI), sem MANAGE_EXTERNAL_STORAGE, localização,
+    <!-- Só para buscar letras (aprovado em 2027-01-01), com opção de desligar em Ajustes. O resto funciona offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Seção 23: sem MANAGE_EXTERNAL_STORAGE, localização,
          contatos, microfone ou telefone. Permissões de leitura e de serviço vêm dos módulos core. -->
 
     <!-- Só para "Usar como toque": o usuário libera numa tela do Android, e o app funciona sem ela. -->
@@ -12,6 +15,7 @@
     <application
         android:name=".MusicPlayerApplication"
         android:allowBackup="true"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

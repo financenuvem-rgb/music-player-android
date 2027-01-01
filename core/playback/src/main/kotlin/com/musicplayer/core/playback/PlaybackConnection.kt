@@ -138,6 +138,17 @@ class PlaybackConnection @Inject constructor(
 
     fun seekTo(positionMs: Long) = controller?.seekTo(positionMs)
 
+    /** Posição agora, mais precisa que a do [state], que é publicada a cada meio segundo. */
+    fun positionMs(): Long = controller?.currentPosition ?: 0
+
+    fun setRepeat(mode: RepeatMode) {
+        controller?.repeatMode = when (mode) {
+            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+        }
+    }
+
     fun toggleShuffle() = controller?.run { shuffleModeEnabled = !shuffleModeEnabled }
 
     fun cycleRepeat() = controller?.run {

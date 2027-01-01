@@ -73,7 +73,7 @@ jobs:
           for apk in app/build/outputs/apk/play/release/*.apk app/build/outputs/apk/apk/release/*.apk; do
             echo "== $apk"; $AAPT dump permissions "$apk" | tee -a permissions.txt
           done
-          if grep -E "android.permission.(INTERNET|MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_CONTACTS|RECORD_AUDIO|READ_PHONE_STATE|WRITE_EXTERNAL_STORAGE)" permissions.txt; then
+          if grep -E "android.permission.(MANAGE_EXTERNAL_STORAGE|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|READ_CONTACTS|RECORD_AUDIO|READ_PHONE_STATE|WRITE_EXTERNAL_STORAGE)" permissions.txt; then
             echo "::error::Permissão proibida na build release (seção 23)"; exit 1
           fi
 
@@ -99,7 +99,7 @@ jobs:
       contents: read
       actions: read
     env:
-      RUN_ANTERIOR: 53185557244   # 0.5.0, o primeiro APK com a chave fixa
+      RUN_ANTERIOR: 53187785643   # 0.5.1, o último APK entregue
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

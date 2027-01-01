@@ -10,7 +10,9 @@ NOVO=$(find novo -name app-play-debug.apk | head -1)
 abrir() { adb shell am start -W -n $PKG/.MainActivity; sleep 12; adb shell pidof $PKG; adb shell am force-stop $PKG; sleep 2; }
 versao() { adb shell dumpsys package $PKG | grep -m1 versionCode; }
 
-adb root; adb wait-for-device; sleep 3
+# Logo depois de ligar, o emulador às vezes ainda recusa a conexão.
+for tentativa in 1 2 3 4 5; do adb wait-for-device; adb root && break; [ "$tentativa" = 5 ] && exit 1; sleep 5; done
+adb wait-for-device; sleep 3
 adb install -g "$ANTIGO"
 versao; abrir
 adb shell "sqlite3 $DB \"INSERT INTO playlist(name,type,createdAt,updatedAt) VALUES('Lista do teste','manual',1,1)\""

@@ -43,12 +43,16 @@ class UserPreferencesSerializerTest {
         assertThat(prefs).isEqualTo(
             UserPreferences(themeMode = ThemeMode.DARK, eqEngine = EqEngineType.CUSTOM, lastIndexedGeneration = 7),
         )
-        assertThat(prefs.schemaVersion).isEqualTo(3)
+        assertThat(prefs.schemaVersion).isEqualTo(4)
     }
 
     @Test fun v2File_keepsValues_andShakeStartsOff() = runTest {
         val prefs = read("""{"schemaVersion":2,"themeMode":"DARK","albumsAsGrid":false}""")
         assertThat(prefs).isEqualTo(UserPreferences(themeMode = ThemeMode.DARK, albumsAsGrid = false, shakeAction = ShakeAction.OFF))
+    }
+
+    @Test fun v3File_keepsValues_andOnlineLyricsStartOn() = runTest {
+        assertThat(read("""{"schemaVersion":3,"shakeAction":"NEXT"}""")).isEqualTo(UserPreferences(shakeAction = ShakeAction.NEXT, onlineLyrics = true))
     }
 
     @Test fun unknownEnumValue_fallsBackToDefault() = runTest {

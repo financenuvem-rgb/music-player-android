@@ -92,10 +92,17 @@ fun AppScreen(vm: LibraryViewModel) {
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     val states = rememberSaveableStateHolder()
     val hasTrack = now.title != null
     val showPlayer = playerOpen && hasTrack
     val showQueue = queueOpen && showPlayer
+    val showLyrics = lyricsOpen && showPlayer
+    val playerRequest by vm.playerRequest.collectAsStateWithLifecycle()
+    // A música só aparece depois de conectar ao serviço: o pedido espera por ela.
+    LaunchedEffect(playerRequest, hasTrack) {
+        if (playerRequest && hasTrack) { playerOpen = true; queueOpen = false; vm.playerRequestDone() }
+    }
 
     // Ícones da barra de status: claros sobre capa ou fundo escuro; com a fila ou o corte aberto vale o tema.
     var detailLight by remember { mutableStateOf(false) }
@@ -146,10 +153,13 @@ fun AppScreen(vm: LibraryViewModel) {
                 BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
             } }
             AnimatedVisibility(showPlayer, modifier = if (trimming) hidden else Modifier, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onLightIcons = { playerLight = it })
+                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onOpenLyrics = { lyricsOpen = true }, onLightIcons = { playerLight = it })
             }
             AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 QueueScreen(vm, now) { queueOpen = false }
+            }
+            AnimatedVisibility(showLyrics, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                LyricsScreen(vm, now, track, active = showLyrics) { lyricsOpen = false }
             }
             AddToPlaylistDialog(vm)
             trim?.let { TrimScreen(it, onClose = vm::closeTrim) }
