@@ -32,7 +32,7 @@ class UserDataRepository @Inject constructor(
 
     /** Favoritos primeiro, depois em ordem alfabética. */
     val playlists: Flow<List<PlaylistSummary>> = dao.observePlaylists().map { rows ->
-        rows.map { PlaylistSummary(it.id, it.name, it.type == UserDataDao.SYSTEM, it.trackCount, it.artUri) }
+        rows.map { PlaylistSummary(it.id, it.name, it.type == UserDataDao.SYSTEM, it.trackCount, it.durationMs, it.artUris?.split(' ').orEmpty()) }
             .sortedWith(compareBy({ !it.isFavorites }, { TextNormalizer.key(it.name) }))
     }
 

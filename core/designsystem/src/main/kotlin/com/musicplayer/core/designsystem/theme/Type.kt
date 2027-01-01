@@ -9,29 +9,35 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.musicplayer.core.designsystem.R
 
-/** Manrope (OFL), empacotada no app: títulos fortes, corpo confortável (visual aprovado em 01/01/2027). */
-private val Manrope = FontFamily(
-    Font(R.font.manrope_medium, FontWeight.Medium),
-    Font(R.font.manrope_semibold, FontWeight.SemiBold),
-    Font(R.font.manrope_bold, FontWeight.Bold),
-    Font(R.font.manrope_extrabold, FontWeight.ExtraBold),
+/** Archivo (OFL), empacotada no app. Os pesos são instâncias fixas da fonte variável. */
+private val Archivo = FontFamily(
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_medium, FontWeight.Medium),
+    Font(R.font.archivo_semibold, FontWeight.SemiBold),
 )
 
-private fun style(weight: FontWeight, size: Int, line: Int, tracking: Float = 0f) = TextStyle(
-    fontFamily = Manrope, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = tracking.em,
+/** Corte mais largo, só para títulos de tela e números grandes. */
+private val ArchivoWide = FontFamily(Font(R.font.archivo_display, FontWeight.SemiBold))
+
+private fun wide(size: Int, line: Int) = TextStyle(
+    fontFamily = ArchivoWide, fontWeight = FontWeight.SemiBold, fontSize = size.sp, lineHeight = line.sp, letterSpacing = (-0.025f).em,
+)
+
+private fun text(weight: FontWeight, size: Float, line: Int, tracking: Float = 0f) = TextStyle(
+    fontFamily = Archivo, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = tracking.em,
 )
 
 internal val ArcticTypography = Typography(
-    displaySmall = style(FontWeight.ExtraBold, 36, 44, -0.02f),
-    headlineMedium = style(FontWeight.ExtraBold, 32, 40, -0.02f),
-    headlineSmall = style(FontWeight.ExtraBold, 24, 30, -0.02f),
-    titleLarge = style(FontWeight.ExtraBold, 20, 28, -0.01f),
-    titleMedium = style(FontWeight.ExtraBold, 18, 24, -0.01f),
-    titleSmall = style(FontWeight.Bold, 15, 20),
-    bodyLarge = style(FontWeight.Bold, 16, 22),
-    bodyMedium = style(FontWeight.Medium, 14, 20),
-    bodySmall = style(FontWeight.Medium, 13, 18),
-    labelLarge = style(FontWeight.Bold, 15, 20),
-    labelMedium = style(FontWeight.SemiBold, 13, 18),
-    labelSmall = style(FontWeight.SemiBold, 12, 16),
+    displaySmall = wide(34, 40),
+    headlineMedium = wide(34, 40),
+    headlineSmall = wide(24, 28),
+    titleLarge = text(FontWeight.SemiBold, 20f, 26, -0.01f),
+    titleMedium = text(FontWeight.SemiBold, 18f, 24),
+    titleSmall = text(FontWeight.Medium, 15f, 20),
+    bodyLarge = text(FontWeight.Medium, 16.5f, 22),
+    bodyMedium = text(FontWeight.Normal, 14f, 20),
+    bodySmall = text(FontWeight.Normal, 13.5f, 18),
+    labelLarge = text(FontWeight.SemiBold, 15f, 20),
+    labelMedium = text(FontWeight.Medium, 13f, 18),
+    labelSmall = text(FontWeight.Medium, 11.5f, 16),
 )

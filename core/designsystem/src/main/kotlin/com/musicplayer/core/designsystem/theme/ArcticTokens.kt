@@ -1,34 +1,34 @@
 package com.musicplayer.core.designsystem.theme
 
 /**
- * Tokens de cor da paleta Arctic Blue (seção 17 do documento mestre), em ARGB.
+ * Tokens de cor do visual aprovado em 01/01/2027, em ARGB: neutros sem matiz e um único azul de destaque.
  * Mantidos como Long puros para que os testes de contraste rodem sem Android.
- * Valores iniciais a validar no design; alterar aqui propaga para os dois temas.
+ * Alterar aqui propaga para os dois temas.
  */
 object ArcticTokens {
     object Light {
-        const val background = 0xFFF4F7FA       // Branco gelo
-        const val surface = 0xFFFFFFFF          // Branco
-        const val surfaceVariant = 0xFFE3E9F0   // Cinza claro
-        const val textSecondary = 0xFF58687D    // Azul acinzentado (doc: #5B6B80; ajustado p/ 4,65:1 sobre cinza claro)
-        const val primary = 0xFF2F6FA8          // Azul médio
-        const val deep = 0xFF16324F             // Azul profundo
+        const val background = 0xFFFFFFFF
+        const val surface = 0xFFF1F1F2          // Atalhos, mini-player e barra inferior
+        const val surfaceVariant = 0xFFE6E6E8   // Botões secundários e faixa sem capa
+        const val textSecondary = 0xFF606065
+        const val primary = 0xFF1D63A8          // Só para a faixa atual, favoritos e seleção
+        const val deep = 0xFF111112             // Texto e botões principais
         const val onPrimary = 0xFFFFFFFF
         const val error = 0xFFB3261E
         const val onError = 0xFFFFFFFF
-        const val outline = 0xFF8A99AB
+        const val outline = 0xFF85858B
     }
 
     object Dark {
-        const val background = 0xFF0F1722       // Azul noite (não preto puro)
-        const val surface = 0xFF172231
-        const val surfaceVariant = 0xFF1F2D3F
-        const val textSecondary = 0xFF9AAABD
-        const val primary = 0xFF7FB2E5
-        const val deep = 0xFFDCE8F5
-        const val onPrimary = 0xFF0F1722
+        const val background = 0xFF0D0D0E
+        const val surface = 0xFF1B1B1D
+        const val surfaceVariant = 0xFF29292C
+        const val textSecondary = 0xFFA5A5A8
+        const val primary = 0xFF8EC5F4
+        const val deep = 0xFFF5F5F4
+        const val onPrimary = 0xFF0D0D0E
         const val error = 0xFFF2B8B5
         const val onError = 0xFF601410
-        const val outline = 0xFF5F7088
+        const val outline = 0xFF77777C
     }
 }

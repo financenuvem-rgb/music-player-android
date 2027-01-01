@@ -5,59 +5,38 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Cor do player derivada da capa (seção 17). Só a matiz vem da imagem; claridade e saturação são fixadas
- * aqui para que textos e ícones mantenham o contraste mínimo com qualquer capa. Sem dependência do Android.
+ * Fundo do player derivado da capa (seção 17). Só a matiz vem da imagem; claridade e saturação são fixadas
+ * aqui para que textos e ícones claros mantenham o contraste mínimo com qualquer capa. Sem dependência do Android.
  */
-data class CoverTones(
-    /** Fundo do player clássico nos temas claro e escuro. */
-    val light: Long,
-    val dark: Long,
-    /** Superfície escura para texto branco (cartão do Início e fundo do player imersivo). */
+class CoverTones private constructor(
+    /** Fundo do player; a capa se dissolve nele. Também é a cor do ícone dentro do botão branco. */
     val deep: Long,
-    /** Destaque claro sobre [deep]; o conteúdo em cima dele usa [onAccent]. */
-    val accent: Long,
 ) {
     companion object {
         const val onDeep = 0xFFFFFFFF
-        const val onDeepSecondary = 0xFFDCE6F0
-        const val onAccent = 0xFF101A26
+        const val onDeepSecondary = 0xFFDADADD
 
-        /** Arctic Blue, usado quando a faixa não tem capa ou a capa não tem cor. */
-        val Default = fromHues(HUE_ARCTIC, HUE_ARCTIC, neutral = false)
-
-        private const val HUE_ARCTIC = 208f
+        private const val HUE_DEFAULT = 208f
         private const val BUCKETS = 24
+
+        /** Usado quando a faixa não tem capa ou a capa não tem cor. */
+        val Default = tones(HUE_DEFAULT, neutral = true)
 
         /** [pixels] em ARGB; basta uma versão reduzida da capa (ex.: 24 × 24). */
         fun from(pixels: IntArray): CoverTones {
             val area = FloatArray(BUCKETS)
-            val vivid = FloatArray(BUCKETS)
             val hsl = FloatArray(3)
             for (p in pixels) {
                 toHsl(p, hsl)
                 val (h, s, l) = hsl
                 if (s < 0.12f || l < 0.06f || l > 0.95f) continue
-                val b = ((h / 360f) * BUCKETS).toInt().coerceIn(0, BUCKETS - 1)
-                area[b] += s
-                // O destaque favorece cores vivas de claridade média, mesmo em área menor que a do fundo.
-                val mid = 1f - abs(2f * l - 1.1f).coerceAtMost(1f)
-                vivid[b] += s * s * mid * mid
+                area[((h / 360f) * BUCKETS).toInt().coerceIn(0, BUCKETS - 1)] += s
             }
-            if (area.sum() < pixels.size * 0.02f) return fromHues(HUE_ARCTIC, HUE_ARCTIC, neutral = true)
-            return fromHues(center(area), center(vivid), neutral = false)
+            if (area.sum() < pixels.size * 0.02f) return Default
+            return tones((area.indices.maxBy { area[it] } + 0.5f) * 360f / BUCKETS, neutral = false)
         }
 
-        private fun center(buckets: FloatArray) = (buckets.indices.maxBy { buckets[it] } + 0.5f) * 360f / BUCKETS
-
-        private fun fromHues(base: Float, accent: Float, neutral: Boolean): CoverTones {
-            val k = if (neutral) 0.25f else 1f
-            return CoverTones(
-                light = hsl(base, 0.44f * k, 0.935f),
-                dark = hsl(base, 0.46f * k, 0.13f),
-                deep = hsl(base, 0.45f * k, 0.20f),
-                accent = hsl(accent, 0.84f * k, 0.72f),
-            )
-        }
+        private fun tones(hue: Float, neutral: Boolean) = CoverTones(hsl(hue, if (neutral) 0.06f else 0.42f, 0.13f))
 
         private fun toHsl(argb: Int, out: FloatArray) {
             val r = ((argb shr 16) and 0xFF) / 255f

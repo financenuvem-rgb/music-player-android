@@ -1,9 +1,12 @@
 package com.musicplayer.app.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,9 +57,11 @@ import com.musicplayer.core.designsystem.theme.TouchTarget
 import com.musicplayer.core.model.RepeatMode
 import com.musicplayer.core.playback.NowPlaying
 
-/** Cores do player: mudam com o layout e com a capa. */
+/** Cores do player: texto claro sobre [background], que vem da capa. */
 @Immutable
-data class PlayerColors(val content: Color, val secondary: Color, val accent: Color, val onAccent: Color, val track: Color)
+data class PlayerColors(val content: Color, val secondary: Color, val background: Color) {
+    val track get() = content.copy(alpha = 0.3f)
+}
 
 private const val SEEK_STEP_MS = 10_000L
 
@@ -83,7 +85,7 @@ fun PlayPauseButton(playing: Boolean, onClick: () -> Unit, size: Int, container:
 private fun SkipButton(icon: Int, label: String, longLabel: String, color: Color, enabled: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     Box(
-        Modifier.size(TouchTarget.control).clip(CircleShape).combinedClickable(
+        Modifier.size(52.dp).clip(CircleShape).combinedClickable(
             role = Role.Button, onLongClickLabel = longLabel,
             onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() },
             onClick = { if (enabled) onClick() },
@@ -92,7 +94,7 @@ private fun SkipButton(icon: Int, label: String, longLabel: String, color: Color
     ) { Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(40.dp).alpha(if (enabled) 1f else 0.38f)) }
 }
 
-/** Estado ligado: cor de destaque e ponto abaixo, para não depender só da cor. */
+/** Estado ligado: ícone mais claro e ponto abaixo, para não depender só da cor. */
 @Composable
 private fun ToggleButton(icon: Int, label: String, state: String, on: Boolean, colors: PlayerColors, onClick: () -> Unit) {
     Column(
@@ -101,8 +103,8 @@ private fun ToggleButton(icon: Int, label: String, state: String, on: Boolean, c
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Box(Modifier.size(5.dp)) // mantém o ícone alinhado aos outros controles
-        Icon(painterResource(icon), null, tint = if (on) colors.accent else colors.secondary)
-        Box(Modifier.size(5.dp).background(if (on) colors.accent else Color.Transparent, CircleShape))
+        Icon(painterResource(icon), null, tint = if (on) colors.content else colors.secondary)
+        Box(Modifier.size(5.dp).background(if (on) colors.content else Color.Transparent, CircleShape))
     }
 }
 
@@ -113,7 +115,7 @@ fun MainControls(now: NowPlaying, colors: PlayerColors, vm: LibraryViewModel) {
     Row(Modifier.fillMaxWidth().widthIn(max = 480.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         ToggleButton(ArcticIcons.Shuffle, stringResource(R.string.cd_shuffle), if (now.shuffle) on else off, now.shuffle, colors, vm::toggleShuffle)
         SkipButton(ArcticIcons.Previous, stringResource(R.string.cd_previous), stringResource(R.string.cd_rewind), colors.content, true, vm::previous) { vm.seekBy(-SEEK_STEP_MS) }
-        PlayPauseButton(now.isPlaying, vm::togglePlayPause, 72, colors.accent, colors.onAccent)
+        PlayPauseButton(now.isPlaying, vm::togglePlayPause, 76, colors.content, colors.background)
         SkipButton(ArcticIcons.Next, stringResource(R.string.cd_next), stringResource(R.string.cd_forward), colors.content, now.hasNext, vm::next) { vm.seekBy(SEEK_STEP_MS) }
         ToggleButton(
             if (now.repeatMode == RepeatMode.ONE) ArcticIcons.RepeatOne else ArcticIcons.Repeat, stringResource(R.string.cd_repeat),
@@ -163,17 +165,17 @@ fun SeekBar(positionMs: Long, durationMs: Long, colors: PlayerColors, onSeek: (L
                     }
                 },
         ) {
-            val h = (if (drag != null) 8.dp else 4.dp).toPx()
+            val h = (if (drag != null) 6.dp else 3.dp).toPx()
             val top = (size.height - h) / 2
             val radius = CornerRadius(h / 2)
             drawRoundRect(colors.track, Offset(0f, top), Size(size.width, h), radius)
-            drawRoundRect(colors.accent, Offset(0f, top), Size(size.width * fraction, h), radius)
-            val knob = (if (drag != null) 9.dp else 7.dp).toPx()
-            drawCircle(colors.accent, knob, Offset((size.width * fraction).coerceIn(knob, size.width - knob), size.height / 2))
+            drawRoundRect(colors.content, Offset(0f, top), Size(size.width * fraction, h), radius)
+            val knob = (if (drag != null) 9.dp else 6.5.dp).toPx()
+            drawCircle(colors.content, knob, Offset((size.width * fraction).coerceIn(knob, size.width - knob), size.height / 2))
         }
         Row(Modifier.fillMaxWidth()) {
-            Text(formatTime(shownMs), style = MaterialTheme.typography.labelMedium, color = if (drag != null) colors.accent else colors.secondary, modifier = Modifier.weight(1f))
-            Text(formatTime(durationMs), style = MaterialTheme.typography.labelMedium, color = colors.secondary)
+            Text(formatTime(shownMs), style = MaterialTheme.typography.labelMedium, color = if (drag != null) colors.content else colors.secondary, modifier = Modifier.weight(1f))
+            Text("−" + formatTime(durationMs - shownMs), style = MaterialTheme.typography.labelMedium, color = colors.secondary)
         }
     }
 }
@@ -195,14 +197,14 @@ fun FavoriteButton(on: Boolean, color: Color, onClick: () -> Unit) {
     }
 }
 
-/** Ação da linha secundária: ícone e rótulo. */
+/** Ação da linha secundária: só o ícone, com [text] embaixo quando há um estado para mostrar. */
 @Composable
-fun SecondaryAction(icon: Int, label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SecondaryAction(icon: Int, label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null) {
     Column(
-        modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 4.dp),
+        modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }.heightIn(min = TouchTarget.min).padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Icon(painterResource(icon), null, tint = color)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        if (text != null) Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }
 }

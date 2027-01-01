@@ -34,19 +34,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -54,6 +50,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,18 +63,20 @@ import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.playback.NowPlaying
 import kotlinx.coroutines.launch
 
+internal const val LIBRARY_SONGS = 0
+internal const val LIBRARY_FOLDERS = 4
+
 private val libraryTabs = listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists, R.string.tab_genres, R.string.tab_folders)
 
 @Composable
-fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying, tab: Int, onTab: (Int) -> Unit) {
     val indexing by vm.indexing.collectAsStateWithLifecycle()
     Column(Modifier.statusBarsPadding()) {
         ScreenTitle(stringResource(R.string.tab_library))
-        LibraryTabs(tab) { tab = it }
+        LibraryTabs(tab, onTab)
         if (indexing) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (tab) {
-            0 -> SongsTab(vm, now, indexing)
+            LIBRARY_SONGS -> SongsTab(vm, now, indexing)
             1 -> AlbumsTab(vm, indexing)
             2 -> ArtistsTab(vm, indexing)
             3 -> {
@@ -97,19 +96,20 @@ private fun libraryEmptyText(indexing: Boolean) = stringResource(if (indexing) R
 
 @Composable
 private fun LibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
+    val scroll = rememberScrollState()
+    // Pastas pode abrir direto do Início e fica fora da tela em aparelhos estreitos.
+    LaunchedEffect(selected, scroll.maxValue) { if (selected >= libraryTabs.size - 2) scroll.animateScrollTo(scroll.maxValue) else if (selected == 0) scroll.animateScrollTo(0) }
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 9.dp).selectableGroup(),
+        Modifier.horizontalScroll(scroll).padding(horizontal = 9.dp).selectableGroup(),
     ) {
         libraryTabs.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }).heightIn(min = TouchTarget.min).padding(horizontal = 11.dp)
-                    .drawBehind { if (on) drawRect(primary, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx())) },
+                Modifier.selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }).heightIn(min = TouchTarget.min).padding(horizontal = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(label), style = MaterialTheme.typography.bodyLarge,
+                    stringResource(label), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else null,
                     color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -135,7 +135,7 @@ private fun SongsTab(vm: LibraryViewModel, now: NowPlaying, indexing: Boolean) {
     ListHeader(pluralStringResource(R.plurals.track_count, tracks.size, tracks.size)) {
         SortMenu(prefs.songSort) { vm.setSongSort(it); scope.launch { list.scrollToItem(0) } }
         if (tracks.isNotEmpty()) {
-            SmallIconButton(ArcticIcons.Shuffle, stringResource(R.string.action_shuffle_all), { vm.shuffleAll(tracks) }, tint = MaterialTheme.colorScheme.primary)
+            SmallIconButton(ArcticIcons.Shuffle, stringResource(R.string.action_shuffle_all), { vm.shuffleAll(tracks) })
         }
     }
     if (tracks.isEmpty()) { EmptyState(libraryEmptyText(indexing)); return }
@@ -152,7 +152,7 @@ private fun SongsTab(vm: LibraryViewModel, now: NowPlaying, indexing: Boolean) {
 private fun SortMenu(current: SongSort, onSelect: (SongSort) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        SmallIconButton(ArcticIcons.Sort, stringResource(R.string.cd_sort), { open = true }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        SmallIconButton(ArcticIcons.Sort, stringResource(R.string.cd_sort), { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             listOf(
                 SongSort.TITLE to R.string.sort_title, SongSort.ARTIST to R.string.sort_artist,
@@ -213,7 +213,7 @@ private fun AlbumsTab(vm: LibraryViewModel, indexing: Boolean) {
     ListHeader(pluralStringResource(R.plurals.album_count, albums.size, albums.size)) {
         SmallIconButton(
             if (grid) ArcticIcons.List else ArcticIcons.Grid, stringResource(if (grid) R.string.cd_show_list else R.string.cd_show_grid),
-            { vm.setAlbumsAsGrid(!grid) }, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            { vm.setAlbumsAsGrid(!grid) },
         )
     }
     if (albums.isEmpty()) { EmptyState(libraryEmptyText(indexing)); return }
@@ -233,10 +233,10 @@ private fun AlbumsTab(vm: LibraryViewModel, indexing: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         items(albums, key = { it.key }) { a ->
-            Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { vm.openAlbum(a) }) {
-                CoverBox(a.artUri, 168.dp, Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.shapes.medium)
-                Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.s))
-                Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, bottom = Spacing.s))
+            Column(Modifier.clip(MaterialTheme.shapes.small).clickable { vm.openAlbum(a) }) {
+                CoverBox(a.artUri, 168.dp, Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.shapes.small)
+                Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.s))
+                Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -80,7 +80,8 @@ class UserDataDaoTest {
 
         dao.renamePlaylist(id, "Estrada", 6)
         val rows = dao.observePlaylists().first()
-        assertThat(rows.single { it.id == id }.run { Triple(name, trackCount, artUri) }).isEqualTo(Triple("Estrada", 3, "content://t/4"))
+        assertThat(rows.single { it.id == id }.run { Triple(name, trackCount, artUris) }).isEqualTo(Triple("Estrada", 3, "content://t/4 content://t/3"))
+        assertThat(rows.single { it.id == id }.durationMs).isEqualTo(600_000)
 
         // Favoritos não se apaga nem se renomeia.
         val favorites = rows.single { it.type == UserDataDao.SYSTEM }.id
@@ -89,16 +90,18 @@ class UserDataDaoTest {
         assertThat(dao.observePlaylistTracks(id).first()).isEmpty()
     }
 
-    @Test fun recentAlbums_followPlaysAndDateAdded() = runTest {
+    @Test fun recentAndMostPlayed_followPlays() = runTest {
         seed()
         val user = db.userDataDao()
         val lib = db.libraryDao()
         assertThat(lib.observeRecentlyAddedAlbums(10).first().map { it.album.key }).containsExactly("b", "c", "a").inOrder()
-        assertThat(lib.observeRecentlyPlayedAlbums(10).first()).isEmpty()
-        user.countPlay(3, ref, 100)
+        assertThat(lib.observeRecentlyPlayed(10).first()).isEmpty()
+        assertThat(lib.observeMostPlayed(10).first()).isEmpty()
         user.countPlay(4, ref, 200)
         user.countPlay(4, ref, 300)
-        assertThat(lib.observeRecentlyPlayedAlbums(10).first().map { it.album.key }).containsExactly("a", "c").inOrder()
+        user.countPlay(3, ref, 400)
+        assertThat(lib.observeRecentlyPlayed(10).first().map { it.id }).containsExactly(3L, 4L).inOrder()
+        assertThat(lib.observeMostPlayed(10).first().map { it.id }).containsExactly(4L, 3L).inOrder()
         assertThat(user.stats(4)!!.playCount).isEqualTo(2)
         assertThat(user.stats(4)!!.lastPlayedAt).isEqualTo(300)
     }

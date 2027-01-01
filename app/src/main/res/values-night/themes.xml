@@ -3,5 +3,5 @@
     <style name="Theme.MusicPlayer" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/arctic_background</item>
     </style>
-    <color name="arctic_background">#0F1722</color>
+    <color name="arctic_background">#0D0D0E</color>
 </resources>

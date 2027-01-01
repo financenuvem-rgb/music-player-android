@@ -3,6 +3,7 @@ package com.musicplayer.app
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -92,6 +94,8 @@ class ScreensTest {
     private fun waitText(text: String) = compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
     private fun click(text: String) { waitText(text); compose.onAllNodesWithText(text).onFirst().performClick(); compose.waitForIdle() }
 
+    private fun waitPart(text: String) = compose.waitUntil(20_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+
     private fun shot(name: String) {
         compose.waitForIdle()
         shell("mkdir -p $SHOTS")
@@ -137,7 +141,7 @@ class ScreensTest {
         click(titles[2]); click(titles[0])
         shot("lista-escolha")
         click("Adicionar 2 músicas")
-        waitText("2 músicas")
+        waitPart("2 músicas ·")
         shot("lista")
         compose.onNodeWithText("Tocar").performScrollTo().performClick()
         compose.waitUntil(20_000) { playback.state.value.isPlaying && playback.state.value.title == titles[2] }
@@ -152,8 +156,14 @@ class ScreensTest {
         shot("lista-adicionar")
         click(PLAYLIST)
         click("Listas")
-        waitText("3 músicas")
+        waitPart("3 músicas ·")
         shot("listas")
+        compose.onNodeWithContentDescription("Tocar $PLAYLIST").performClick()
+        compose.waitUntil(20_000) { playback.state.value.title == titles[2] && playback.upcoming.value.size == 2 }
+        click("Início")
+        waitText("Minhas listas")
+        compose.onNode(hasText(PLAYLIST)).performScrollTo().assertIsDisplayed()
+        shot("inicio-listas")
     }
 
     @Test fun browse_play_queue_andSearch() {
@@ -166,15 +176,24 @@ class ScreensTest {
         assertThat(playback.state.value.title).isEqualTo(titles[0])
 
         click("Início")
-        waitText("Adicionadas recentemente")
+        waitText("Minhas listas")
         shot("inicio")
+        // Os atalhos contam as músicas do aparelho e abrem a lista certa.
+        click("Novas")
+        waitText(titles[3])
+        shot("novas")
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        click("Pastas")
+        waitText("MPF1Test")
+        click("Início")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Adicionadas recentemente"))
 
         // Mini-player abre o player; favorito e fila.
         compose.onAllNodesWithText(titles[0]).onLast().performClick()
         compose.onNodeWithContentDescription("Favorito").performClick()
-        compose.onNodeWithText("Timer").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Timer").assertIsDisplayed()
         shot("player")
-        click("Fila")
+        compose.onNodeWithContentDescription("Fila").performClick()
         waitText("A seguir")
         assertThat(playback.upcoming.value.size).isAtLeast(3)
         shot("fila")
@@ -218,7 +237,7 @@ class ScreensTest {
         click(playback.state.value.title!!)
         compose.onNodeWithContentDescription("Progresso da faixa").assertIsDisplayed()
         shot("player-imersivo")
-        click("Timer")
+        compose.onNodeWithContentDescription("Timer").performClick()
         click("15 min")
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("14:", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         shot("player-timer")

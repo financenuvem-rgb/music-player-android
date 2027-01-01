@@ -1,7 +1,6 @@
 package com.musicplayer.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -88,16 +87,15 @@ internal fun SearchField(query: String, onChange: (String) -> Unit) {
     BasicTextField(
         value = query, onValueChange = onChange, singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = Spacing.s).semantics { contentDescription = hint },
         decorationBox = { field ->
             Row(
-                Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium).heightIn(min = 56.dp).padding(start = Spacing.m, end = Spacing.xs),
+                Modifier.background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium).heightIn(min = 52.dp).padding(start = Spacing.m, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(ArcticIcons.Search), null, tint = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(ArcticIcons.Search), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     field()

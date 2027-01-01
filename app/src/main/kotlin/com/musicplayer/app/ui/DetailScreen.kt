@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,13 +27,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -47,19 +45,11 @@ import com.musicplayer.core.designsystem.theme.Spacing
 import com.musicplayer.core.model.Track
 import com.musicplayer.core.playback.NowPlaying
 
-/** Fundo dos botões sobre a capa: garante contraste do ícone branco com qualquer imagem. */
-internal val CoverButtonScrim = Color(0x9E091828)
-
+/** Escurece o topo da capa: os ícones e textos brancos em cima dele passam do contraste mínimo até sobre uma capa branca. */
 @Composable
-fun CoverIconButton(icon: Int, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(CoverButtonScrim), contentAlignment = Alignment.Center) {
-        SmallIconButton(icon, description, onClick, tint = Color.White)
-    }
-}
-
-/** Escurece o topo da capa para os ícones claros da barra de status. */
-@Composable
-fun CoverTopScrim() = Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(listOf(CoverButtonScrim, Color.Transparent))))
+fun CoverTopScrim() = Box(
+    Modifier.fillMaxWidth().height(160.dp).background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.62f), 0.6f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent)),
+)
 
 /** Avisa a tela principal que há uma imagem escura sob a barra de status. */
 @Composable
@@ -84,23 +74,25 @@ fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel, onLightIcons:
             Box {
                 CoverBox(d.artUri, 400.dp, Modifier.fillMaxWidth().height(coverHeight), RectangleShape)
                 if (cover != null) CoverTopScrim()
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    CoverIconButton(ArcticIcons.Back, stringResource(R.string.cd_back), vm::closeDetail)
-                    CoverIconButton(ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist)) { vm.askPlaylist(d.tracks) }
+                val tint = if (cover != null) Color.White else MaterialTheme.colorScheme.onSurface
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(Spacing.s), horizontalArrangement = Arrangement.SpaceBetween) {
+                    SmallIconButton(ArcticIcons.Back, stringResource(R.string.cd_back), vm::closeDetail, tint = tint)
+                    if (d.tracks.isNotEmpty()) SmallIconButton(ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), { vm.askPlaylist(d.tracks) }, tint = tint)
                 }
             }
         }
         item {
             Column(Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = ScreenEdge, bottom = Spacing.s)) {
                 Text(d.title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                val minutes = (d.tracks.sumOf { it.durationMs } / 60_000).toInt()
                 val info = listOfNotNull(
                     d.subtitle, d.year?.toString(), pluralStringResource(R.plurals.track_count, d.tracks.size, d.tracks.size),
-                    if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60) else stringResource(R.string.duration_minutes, minutes.coerceAtLeast(1)),
+                    durationText(d.tracks.sumOf { it.durationMs }).takeIf { d.tracks.isNotEmpty() },
                 )
                 Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton(stringResource(R.string.cd_play), { if (d.tracks.isNotEmpty()) vm.play(d.tracks, 0) }, Modifier.weight(1f), ArcticIcons.Play, primary = true)
+                if (d.tracks.isEmpty()) {
+                    Text(stringResource(R.string.detail_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.m))
+                } else Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PillButton(stringResource(R.string.cd_play), { vm.play(d.tracks, 0) }, Modifier.weight(1f), ArcticIcons.Play, primary = true)
                     PillButton(stringResource(R.string.action_shuffle_all), { vm.shuffleAll(d.tracks) }, Modifier.weight(1f), ArcticIcons.Shuffle)
                 }
             }

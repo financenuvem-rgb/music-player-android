@@ -120,18 +120,22 @@ abstract class LibraryDao {
     )
     abstract fun observeRecentlyAddedAlbums(limit: Int): Flow<List<AlbumRow>>
 
-    /** Álbuns pela última reprodução contada de alguma faixa. */
+    /** Faixas pela última reprodução contada. */
     @Query(
         """
-        SELECT album.*, (SELECT t.uri FROM track t WHERE t.albumKey = album.`key` AND t.isHidden = 0 LIMIT 1) AS artUri
-        FROM album JOIN (
-            SELECT t.albumKey AS k, MAX(s.lastPlayedAt) AS d FROM track_stats s JOIN track t ON t.id = s.trackId
-            WHERE t.isHidden = 0 AND s.lastPlayedAt IS NOT NULL GROUP BY t.albumKey
-        ) r ON r.k = album.`key`
-        ORDER BY r.d DESC LIMIT :limit
+        SELECT t.* FROM track t JOIN track_stats s ON s.trackId = t.id
+        WHERE t.isHidden = 0 AND s.lastPlayedAt IS NOT NULL ORDER BY s.lastPlayedAt DESC LIMIT :limit
         """,
     )
-    abstract fun observeRecentlyPlayedAlbums(limit: Int): Flow<List<AlbumRow>>
+    abstract fun observeRecentlyPlayed(limit: Int): Flow<List<TrackEntity>>
+
+    @Query(
+        """
+        SELECT t.* FROM track t JOIN track_stats s ON s.trackId = t.id
+        WHERE t.isHidden = 0 AND s.playCount > 0 ORDER BY s.playCount DESC, s.lastPlayedAt DESC LIMIT :limit
+        """,
+    )
+    abstract fun observeMostPlayed(limit: Int): Flow<List<TrackEntity>>
 
     @Query("SELECT * FROM genre ORDER BY name COLLATE NOCASE")
     abstract fun observeGenres(): Flow<List<GenreEntity>>

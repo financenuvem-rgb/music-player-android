@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -50,7 +51,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-enum class DetailKind { ALBUM, ARTIST, GENRE, FOLDER, PLAYLIST }
+enum class DetailKind { ALBUM, ARTIST, GENRE, FOLDER, PLAYLIST, MIX }
 
 /** Detalhe aberto: álbum, artista, gênero ou pasta com suas faixas. Em listas as faixas vêm ao vivo por [playlistId]. */
 data class Detail(val kind: DetailKind, val title: String, val subtitle: String?, val year: Int?, val artUri: String?, val tracks: List<Track>, val playlistId: Long? = null)
@@ -88,8 +89,15 @@ class LibraryViewModel @Inject constructor(
     val artists: StateFlow<List<ArtistSummary>> = library.artists.state(emptyList())
     val genres: StateFlow<List<GroupSummary>> = library.genres.state(emptyList())
     val folders: StateFlow<List<GroupSummary>> = library.folders.state(emptyList())
-    val recentlyPlayed: StateFlow<List<AlbumSummary>> = library.recentlyPlayedAlbums(SHELF_SIZE).state(emptyList())
     val recentlyAdded: StateFlow<List<AlbumSummary>> = library.recentlyAddedAlbums(SHELF_SIZE).state(emptyList())
+
+    /** Atalhos do Início: últimas tocadas, adicionadas nos últimos 30 dias e mais tocadas. */
+    val recentTracks: StateFlow<List<Track>> = library.recentlyPlayed(MIX_SIZE).state(emptyList())
+    val topTracks: StateFlow<List<Track>> = library.mostPlayed(MIX_SIZE).state(emptyList())
+    val newTracks: StateFlow<List<Track>> = library.tracks.map { list ->
+        val since = System.currentTimeMillis() / 1_000 - NEW_DAYS * 86_400
+        list.filter { it.dateAddedSec >= since }.sortedByDescending { it.dateAddedSec }
+    }.flowOn(Dispatchers.Default).state(emptyList())
 
     val playlists: StateFlow<List<PlaylistSummary>> = userData.playlists.state(emptyList())
     /** Músicas aguardando a escolha da lista; nulo com a janela fechada. */
@@ -190,6 +198,15 @@ class LibraryViewModel @Inject constructor(
         push { Detail(DetailKind.ARTIST, name, null, null, t.uri, library.artistTracks(TextNormalizer.key(name))) }
     }
 
+    fun openMix(title: Int, tracks: List<Track>) = push { Detail(DetailKind.MIX, context.getString(title), null, null, tracks.firstOrNull()?.uri, tracks) }
+
+    fun playPlaylist(id: Long) {
+        viewModelScope.launch {
+            val tracks = userData.playlistTracks(id).first().map { it.track }
+            if (tracks.isNotEmpty()) play(tracks, 0)
+        }
+    }
+
     fun openPlaylist(id: Long) = push { Detail(DetailKind.PLAYLIST, "", null, null, null, emptyList(), id) }
     fun playlistTracks(id: Long): Flow<List<PlaylistTrack>> = userData.playlistTracks(id)
     fun askPlaylist(tracks: List<Track>) { if (tracks.isNotEmpty()) _playlistTarget.value = tracks }
@@ -256,6 +273,8 @@ class LibraryViewModel @Inject constructor(
 
     private companion object {
         const val SHELF_SIZE = 12
+        const val MIX_SIZE = 100
+        const val NEW_DAYS = 30L
         const val GROUP_LIMIT = 10
         const val MAX_DEPTH = 3
     }

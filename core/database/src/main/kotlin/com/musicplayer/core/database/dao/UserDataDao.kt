@@ -13,7 +13,7 @@ import com.musicplayer.core.database.entity.TrackRef
 import com.musicplayer.core.database.entity.TrackStatsEntity
 import kotlinx.coroutines.flow.Flow
 
-data class PlaylistRow(val id: Long, val name: String, val type: String, val trackCount: Int, val artUri: String?)
+data class PlaylistRow(val id: Long, val name: String, val type: String, val trackCount: Int, val durationMs: Long, val artUris: String?)
 
 data class PlaylistTrackRow(val entryId: Long, @Embedded val track: TrackEntity)
 
@@ -56,13 +56,18 @@ abstract class UserDataDao {
         PlaylistEntity(name = FAVORITES, type = SYSTEM, rulesJson = null, coverUri = null, createdAt = now, updatedAt = now),
     )
 
-    /** Contagem e capa só das faixas que estão no aparelho; as demais continuam guardadas na lista. */
+    /**
+     * Contagem, duração e capas só das faixas que estão no aparelho; as demais continuam guardadas na lista.
+     * As capas vêm separadas por espaço, uma por álbum, na ordem da lista.
+     */
     @Query(
         """
         SELECT p.id, p.name, p.type,
             (SELECT COUNT(*) FROM playlist_entry e JOIN track t ON t.id = e.trackId WHERE e.playlistId = p.id AND t.isHidden = 0) AS trackCount,
-            (SELECT t.uri FROM playlist_entry e JOIN track t ON t.id = e.trackId WHERE e.playlistId = p.id AND t.isHidden = 0
-                ORDER BY e.position LIMIT 1) AS artUri
+            (SELECT COALESCE(SUM(t.durationMs), 0) FROM playlist_entry e JOIN track t ON t.id = e.trackId WHERE e.playlistId = p.id AND t.isHidden = 0) AS durationMs,
+            (SELECT GROUP_CONCAT(uri, ' ') FROM (
+                SELECT t.uri AS uri, MIN(e.position) AS pos FROM playlist_entry e JOIN track t ON t.id = e.trackId
+                WHERE e.playlistId = p.id AND t.isHidden = 0 GROUP BY COALESCE(t.albumKey, t.id) ORDER BY pos LIMIT 4)) AS artUris
         FROM playlist p WHERE p.type IN ('$SYSTEM', '$MANUAL')
         """,
     )

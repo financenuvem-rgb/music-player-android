@@ -48,7 +48,9 @@ class LibraryRepository @Inject constructor(
 
     fun recentlyAddedAlbums(limit: Int): Flow<List<AlbumSummary>> = dao.observeRecentlyAddedAlbums(limit).map { it.asSummaries() }
 
-    fun recentlyPlayedAlbums(limit: Int): Flow<List<AlbumSummary>> = dao.observeRecentlyPlayedAlbums(limit).map { it.asSummaries() }
+    fun recentlyPlayed(limit: Int): Flow<List<Track>> = dao.observeRecentlyPlayed(limit).map { list -> list.map { it.asModel() } }
+
+    fun mostPlayed(limit: Int): Flow<List<Track>> = dao.observeMostPlayed(limit).map { list -> list.map { it.asModel() } }
 
     val genres: Flow<List<GroupSummary>> = dao.observeGenres().map { list -> list.map { GroupSummary(it.key, it.name, it.trackCount) }.alphabetical(GroupSummary::name) }
 
