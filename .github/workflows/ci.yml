@@ -99,7 +99,7 @@ jobs:
       contents: read
       actions: read
     env:
-      RUN_ANTERIOR: 53185557244   # 0.5.0, o primeiro APK com a chave fixa
+      RUN_ANTERIOR: 53187785643   # 0.5.1, o último APK entregue
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

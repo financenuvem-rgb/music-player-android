@@ -3,8 +3,10 @@ package com.musicplayer.app
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -26,6 +28,7 @@ import com.musicplayer.app.trim.TrimRange
 import com.musicplayer.app.trim.WaveformReader
 import com.musicplayer.app.ui.PhotoBackground
 import com.musicplayer.core.data.LibraryRepository
+import com.musicplayer.core.data.LyricsRepository
 import com.musicplayer.core.data.UserDataRepository
 import com.musicplayer.core.datastore.PreferencesRepository
 import com.musicplayer.core.model.PlayerLayout
@@ -77,6 +80,7 @@ class ScreensTest {
 
     @Inject lateinit var repository: LibraryRepository
     @Inject lateinit var userData: UserDataRepository
+    @Inject lateinit var lyrics: LyricsRepository
     @Inject lateinit var playback: PlaybackConnection
     @Inject lateinit var preferences: PreferencesRepository
     @Inject lateinit var background: PhotoBackground
@@ -273,6 +277,48 @@ class ScreensTest {
         assertThat(background.photo.value).isNotNull()
         compose.onNodeWithText("Remover foto").performScrollTo().performClick()
         compose.waitUntil(5_000) { background.photo.value == null }
+    }
+
+    @Test fun lyrics_paste_mark_andFollow() {
+        click("Biblioteca")
+        click(titles[1])
+        compose.waitUntil(20_000) { playback.state.value.isPlaying && playback.state.value.title == titles[1] }
+        compose.onAllNodesWithText(titles[1]).onLast().performClick()
+        compose.onNodeWithContentDescription("Letra").performClick()
+        waitText("Esta música ainda não tem letra.")
+        shot("letra-vazia")
+        click("Colar letra")
+        compose.onNodeWithText("Um verso por linha").performTextInput("[Refrão]\nO barco vai\nlevando o mar\n\nno fim da tarde")
+        shot("letra-editar")
+        click("Salvar")
+        click("Marcar o tempo")
+        waitPart("Verso 1 de 3")
+        shot("letra-marcar")
+        repeat(3) { Thread.sleep(1_000); compose.onNodeWithText("Marcar").performClick() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Marcar").fetchSemanticsNodes().isEmpty() }
+
+        val id = playback.state.value.trackId!!
+        compose.waitUntil(10_000) { runBlocking { lyrics.lyrics(id).first()?.lyrics?.synced == true } }
+        val saved = runBlocking { lyrics.lyrics(id).first()!! }
+        assertThat(saved.saved).isTrue()
+        assertThat(saved.lyrics.lines.map { it.text }).containsExactly("[Refrão]", "O barco vai", "levando o mar", "", "no fim da tarde").inOrder()
+        // A repetição usada durante a marcação volta ao que era.
+        compose.waitUntil(5_000) { playback.state.value.repeatMode == com.musicplayer.core.model.RepeatMode.OFF }
+        // O último verso é o atual; tocar no primeiro leva a música até ele.
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("no fim da tarde") and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        shot("letra")
+        compose.onNodeWithText("O barco vai").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("O barco vai") and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun notificationTap_opensPlayer() {
+        click("Biblioteca")
+        click(titles[0])
+        compose.waitUntil(20_000) { playback.state.value.isPlaying }
+        assertThat(compose.onAllNodes(hasContentDescription("Fechar player")).fetchSemanticsNodes()).isEmpty()
+        val tap = runBlocking(kotlinx.coroutines.Dispatchers.Main) { playback.connect().sessionActivity }
+        tap!!.send()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("Fechar player")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun trim_exportsTheChosenRange_andReadsTheWave() = runBlocking {

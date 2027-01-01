@@ -116,6 +116,12 @@ class LibraryViewModel @Inject constructor(
     /** Foto de fundo escolhida pelo usuário; nula sem foto. */
     val photo: StateFlow<PhotoBackground.Photo?> = background.photo
 
+    /** Pedido para abrir o player, vindo da notificação. */
+    private val _playerRequest = MutableStateFlow(false)
+    val playerRequest: StateFlow<Boolean> = _playerRequest.asStateFlow()
+    fun requestPlayer() { _playerRequest.value = true }
+    fun playerRequestDone() { _playerRequest.value = false }
+
     /** Música aberta na tela de cortar. */
     private val _trim = MutableStateFlow<Track?>(null)
     val trim: StateFlow<Track?> = _trim.asStateFlow()

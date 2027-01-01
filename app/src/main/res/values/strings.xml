@@ -191,6 +191,34 @@
     <string name="trim_saved_not_default">Trecho salvo, mas o Android não deixou definir como padrão. Escolha em Configurações, Som.</string>
     <string name="trim_failed">Não foi possível cortar esta música.</string>
 
+    <string name="lyrics_title">Letra</string>
+    <string name="lyrics_empty">Esta música ainda não tem letra.</string>
+    <string name="lyrics_empty_hint">Cole o texto e depois marque o tempo de cada verso tocando na tela. Se você tiver o arquivo .lrc da música, a letra já vem com os tempos.</string>
+    <string name="lyrics_write">Colar letra</string>
+    <string name="lyrics_open_file">Abrir arquivo .lrc</string>
+    <string name="lyrics_edit">Editar letra</string>
+    <string name="lyrics_paste">Colar</string>
+    <string name="lyrics_paste_empty">Não há texto copiado.</string>
+    <string name="lyrics_field">Um verso por linha</string>
+    <string name="lyrics_save">Salvar</string>
+    <string name="lyrics_sync">Marcar o tempo</string>
+    <string name="lyrics_sync_again">Marcar o tempo de novo</string>
+    <string name="lyrics_sync_hint">Toque em Marcar quando este verso começar.</string>
+    <string name="lyrics_sync_progress">Verso %1$d de %2$d</string>
+    <string name="lyrics_sync_mark">Marcar</string>
+    <string name="lyrics_sync_undo">Desfazer</string>
+    <string name="lyrics_sync_saved">Letra sincronizada.</string>
+    <string name="lyrics_sync_interrupted">A música mudou e a marcação foi cancelada.</string>
+    <string name="lyrics_earlier">Adiantar meio segundo</string>
+    <string name="lyrics_later">Atrasar meio segundo</string>
+    <string name="lyrics_delete">Apagar letra</string>
+    <string name="lyrics_delete_question">Apagar a letra desta música?</string>
+    <string name="lyrics_discard_question">Descartar o que você fez?</string>
+    <string name="lyrics_discard">Descartar</string>
+    <string name="lyrics_continue">Continuar</string>
+    <string name="lyrics_file_failed">Não encontrei letra nesse arquivo.</string>
+    <string name="lyrics_options">Opções da letra</string>
+
     <string name="cd_back">Voltar</string>
     <string name="cd_back_to_player">Voltar ao player</string>
     <string name="cd_open_player">Abrir player</string>
