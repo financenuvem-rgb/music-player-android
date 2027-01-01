@@ -29,6 +29,17 @@ android {
         }
     }
 
+    // Chave só de teste, pública de propósito: sem ela cada compilação no CI sai com uma chave nova e o APK
+    // não instala por cima do anterior. A versão da loja usará uma chave própria, fora do repositório.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
