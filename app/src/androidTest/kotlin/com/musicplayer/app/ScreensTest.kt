@@ -155,6 +155,8 @@ class ScreensTest {
         shot("album")
         compose.onNodeWithText("Tocar").performScrollTo().performClick()
         compose.waitUntil(20_000) { playback.state.value.isPlaying }
+        // Sem número de faixa, a ordem é alfabética e ignora acento.
+        compose.waitUntil(5_000) { playback.state.value.title == titles[0] }
 
         click("Ajustes")
         click("Escuro")

@@ -100,6 +100,7 @@ private fun ToggleButton(icon: Int, label: String, state: String, on: Boolean, c
             .semantics { contentDescription = label; stateDescription = state },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
+        Box(Modifier.size(5.dp)) // mantém o ícone alinhado aos outros controles
         Icon(painterResource(icon), null, tint = if (on) colors.accent else colors.secondary)
         Box(Modifier.size(5.dp).background(if (on) colors.accent else Color.Transparent, CircleShape))
     }

@@ -120,7 +120,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           # A captura das telas precisa do emulador ligado, por isso fica na mesma linha do teste.
-          script: ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue; R=$?; adb pull /data/local/tmp/mp-telas telas || true; [ $R -eq 0 ] || (grep -rh -A12 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
+          script: adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue; R=$?; adb pull /data/local/tmp/mp-telas telas || true; [ $R -eq 0 ] || (grep -rh -A12 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
       - name: Capturas no log (temporário)
         if: always()
         run: |
