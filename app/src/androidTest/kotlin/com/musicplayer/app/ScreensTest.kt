@@ -187,8 +187,9 @@ class ScreensTest {
         shot("inicio")
         // Os atalhos contam as músicas do aparelho e abrem a lista certa.
         click("Novas")
-        waitText(titles[3])
+        waitText("Tocar")
         shot("novas")
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(titles[3]))
         compose.onNodeWithContentDescription("Voltar").performClick()
         click("Pastas")
         waitText("MPF1Test")
