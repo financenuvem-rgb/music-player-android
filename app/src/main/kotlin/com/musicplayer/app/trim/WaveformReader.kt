@@ -37,6 +37,7 @@ object WaveformReader {
             val peaks = FloatArray(BARS)
             val info = MediaCodec.BufferInfo()
             var float = false
+            var samplesPerSecond = samplesPerSecond(format)
             var inputDone = false
             var published = System.nanoTime()
             while (true) {
@@ -57,20 +58,21 @@ object WaveformReader {
                 val o = decoder.dequeueOutputBuffer(info, TIMEOUT_US)
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val out = decoder.outputFormat
+                    samplesPerSecond = samplesPerSecond(out)
                     float = out.containsKey(MediaFormat.KEY_PCM_ENCODING) && out.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                 } else if (o >= 0) {
                     if (info.size > 0) {
-                        val bar = (info.presentationTimeUs / 1_000 * BARS / durationMs.coerceAtLeast(1)).toInt().coerceIn(0, BARS - 1)
+                        // Em WAV um bloco cobre segundos de música, então cada amostra vai para a barra do seu instante.
                         val buffer = decoder.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
-                        var peak = peaks[bar]
-                        if (float) {
-                            val b = buffer.asFloatBuffer()
-                            for (s in 0 until b.remaining() step STRIDE) peak = maxOf(peak, abs(b.get(s)))
-                        } else {
-                            val b = buffer.asShortBuffer()
-                            for (s in 0 until b.remaining() step STRIDE) peak = maxOf(peak, abs(b.get(s).toInt()) / 32_768f)
+                        val floats = if (float) buffer.asFloatBuffer() else null
+                        val shorts = if (float) null else buffer.asShortBuffer()
+                        val count = floats?.remaining() ?: shorts!!.remaining()
+                        for (n in 0 until count step STRIDE) {
+                            val timeUs = info.presentationTimeUs + n * 1_000_000L / samplesPerSecond
+                            val bar = (timeUs * BARS / (durationMs.coerceAtLeast(1) * 1_000)).toInt().coerceIn(0, BARS - 1)
+                            val level = floats?.let { abs(it.get(n)) } ?: (abs(shorts!!.get(n).toInt()) / 32_768f)
+                            if (level > peaks[bar]) peaks[bar] = level.coerceAtMost(1f)
                         }
-                        peaks[bar] = peak.coerceAtMost(1f)
                     }
                     decoder.releaseOutputBuffer(o, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
@@ -87,4 +89,8 @@ object WaveformReader {
             extractor.release()
         }
     }
+
+    /** Amostras por segundo somando os canais, que vêm intercalados. */
+    private fun samplesPerSecond(f: MediaFormat) =
+        (f.getInteger(MediaFormat.KEY_SAMPLE_RATE).toLong() * f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)).coerceAtLeast(1)
 }

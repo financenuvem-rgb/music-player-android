@@ -180,7 +180,7 @@
     <string name="trim_name">Nome do arquivo</string>
     <string name="trim_default_name">%1$s (corte)</string>
     <string name="trim_kind_ringtone">Toque</string>
-    <string name="trim_kind_notification">Notificação</string>
+    <string name="trim_kind_notification">Aviso</string>
     <string name="trim_kind_music">Música</string>
     <string name="trim_music_hint">Vai para a pasta Music/Cortes. Com menos de 30 s não aparece na biblioteca.</string>
     <string name="trim_use_ringtone">Usar como toque do celular</string>
