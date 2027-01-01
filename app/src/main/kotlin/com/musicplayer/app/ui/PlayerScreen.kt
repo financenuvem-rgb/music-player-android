@@ -91,7 +91,8 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val landscape = maxWidth > maxHeight
+            val screenWidth = maxWidth
+            val landscape = screenWidth > maxHeight
             if (landscape) {
                 val side = maxHeight
                 Row {
@@ -104,7 +105,7 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (immersive) {
                         Box(Modifier.fillMaxWidth().height(coverHeight).statusBarsPadding().padding(top = 64.dp), contentAlignment = Alignment.Center) {
-                            val edge = minOf(coverHeight - 104.dp, maxWidth - 72.dp)
+                            val edge = minOf(coverHeight - 104.dp, screenWidth - 72.dp)
                             SwipeCover(track?.uri, vm, now, Modifier.size(edge), MaterialTheme.shapes.large)
                         }
                     } else {
