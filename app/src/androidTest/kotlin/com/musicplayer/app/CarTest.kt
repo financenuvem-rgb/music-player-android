@@ -34,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -121,8 +122,12 @@ class CarTest {
         }
     }
 
-    /** O Android Auto usa as classes antigas da plataforma, não as do Media3. */
+    /**
+     * O Android Auto não usa as classes do Media3. Aqui entra o navegador da própria plataforma, que só
+     * identifica quem pede a partir do Android 9; antes disso o Media3 atende apenas a versão compat dele.
+     */
     @Test fun platformBrowser_seesTabs_queue_andButtons() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT >= 28)
         ActivityScenario.launch(MainActivity::class.java).use {
             val connected = CompletableDeferred<Boolean>()
             val platform = main {
