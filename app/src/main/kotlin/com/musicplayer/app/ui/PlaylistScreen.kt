@@ -60,12 +60,13 @@ import com.musicplayer.core.playback.NowPlaying
 @Composable
 private fun PlaylistSummary.label() = if (isFavorites) stringResource(R.string.playlist_favorites) else name
 
-/** Aba Listas da Biblioteca. */
+/** Listas de reprodução, com botão próprio na barra inferior. */
 @Composable
-fun PlaylistsTab(vm: LibraryViewModel) {
+fun PlaylistsScreen(vm: LibraryViewModel) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(contentPadding = PaddingValues(bottom = Spacing.s)) {
+    LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = Spacing.s)) {
+        item { ScreenTitle(stringResource(R.string.tab_playlists)) }
         item { ListHeader(pluralStringResource(R.plurals.playlist_count, playlists.size, playlists.size)) }
         item { MediaRow(stringResource(R.string.playlist_new), "", onClick = { creating = true }, icon = ArcticIcons.Add) }
         items(playlists, key = { it.id }) { p -> PlaylistRow(p) { vm.openPlaylist(p.id) } }
