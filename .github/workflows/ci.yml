@@ -121,19 +121,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           # A captura das telas precisa do emulador ligado, por isso fica na mesma linha do teste.
           script: adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue; R=$?; adb pull /data/local/tmp/mp-telas telas || true; [ $R -eq 0 ] || (grep -rh -A12 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
-      - name: Capturas no log (temporário)
-        if: always()
-        run: |
-          pip install -q pillow || pip install -q --break-system-packages pillow
-          python3 - <<'PY'
-          import base64, glob, io, os
-          from PIL import Image
-          for f in sorted(glob.glob('telas/**/*.png', recursive=True)):
-              im = Image.open(f).convert('RGB'); im.thumbnail((540, 1200))
-              b = io.BytesIO(); im.save(b, 'JPEG', quality=70)
-              d = base64.b64encode(b.getvalue()).decode()
-              for i in range(0, len(d), 4000): print('@@SHOT', os.path.basename(f), d[i:i+4000])
-          PY
       - name: Relatórios
         if: always()
         uses: actions/upload-artifact@v4

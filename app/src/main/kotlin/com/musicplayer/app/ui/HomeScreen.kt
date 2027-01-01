@@ -126,7 +126,7 @@ private fun ShortcutTile(s: Shortcut, modifier: Modifier) {
             Text(s.count.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
             Icon(painterResource(s.icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(stringResource(s.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(s.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
