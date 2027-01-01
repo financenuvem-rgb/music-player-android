@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto: o app fornece mídia; a tela é desenhada pelo Android Auto (seção 20). -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

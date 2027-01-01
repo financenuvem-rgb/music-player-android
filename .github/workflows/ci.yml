@@ -33,6 +33,18 @@ jobs:
       - name: Build (play/apk, debug/release)
         run: ./gradlew assemblePlayDebug assembleApkDebug assemblePlayRelease assembleApkRelease assemblePlayMedicao --stacktrace
 
+      # Assinatura diferente obriga a desinstalar e apaga as listas do usuário.
+      - name: Assinatura de teste fixa
+        run: |
+          set -e
+          ESPERADA=8cbbc96273f64a2d3d3937efd71a1e887b2e33ff34af1a001f30e1d8d0f31b60
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          for apk in app/build/outputs/apk/play/debug/*.apk app/build/outputs/apk/apk/debug/*.apk; do
+            "${BT}aapt2" dump badging "$apk" | head -1
+            "${BT}apksigner" verify --print-certs "$apk" | tee certs.txt
+            grep -q "SHA-256 digest: $ESPERADA" certs.txt || { echo "::error::$apk com outra assinatura"; exit 1; }
+          done
+
       - name: APKs (download para instalar)
         uses: actions/upload-artifact@v4
         with:
@@ -77,6 +89,42 @@ jobs:
             permissions.txt
           if-no-files-found: ignore
 
+
+  atualizar:
+    name: Atualizar por cima do APK anterior sem perder listas
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUN_ANTERIOR: 53185557244   # 0.5.0, o primeiro APK com a chave fixa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: novo }
+      - name: APK entregue antes
+        uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: antigo
+          run-id: ${{ env.RUN_ANTERIOR }}
+          github-token: ${{ github.token }}
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: bash .github/scripts/atualizar.sh
 
   instrumented:
     name: Testes instrumentados (API ${{ matrix.api }})

@@ -12,6 +12,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.data)
     implementation(projects.core.datastore)
+    implementation(projects.core.mediastore)
     implementation(projects.core.audio)
     api(libs.media3.exoplayer)
     api(libs.media3.session)

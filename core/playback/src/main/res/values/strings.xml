@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_home">Início</string>
+    <string name="car_playlists">Listas</string>
+    <string name="car_albums">Álbuns</string>
+    <string name="car_artists">Artistas</string>
+    <string name="car_group_recent">Tocadas recentemente</string>
+    <string name="car_group_shortcuts">Atalhos</string>
+    <string name="car_shuffle_all">Tocar tudo no aleatório</string>
+    <string name="car_favorites">Favoritos</string>
+    <string name="car_most_played">Mais tocadas</string>
+    <string name="car_recently_added">Novas</string>
+    <string name="car_all_songs">Todas as músicas</string>
+    <string name="car_folders">Pastas</string>
+    <string name="car_empty">Abra o app no celular para carregar as músicas</string>
+    <string name="car_not_found">Nada encontrado para \"%1$s\"</string>
+    <string name="car_action_shuffle_on">Ligar aleatório</string>
+    <string name="car_action_shuffle_off">Desligar aleatório</string>
+    <string name="car_action_repeat">Mudar repetição</string>
+    <string name="car_action_favorite">Favoritar</string>
+    <string name="car_action_unfavorite">Tirar dos favoritos</string>
+    <plurals name="car_tracks">
+        <item quantity="one">%1$d música</item>
+        <item quantity="many">%1$d de músicas</item>
+        <item quantity="other">%1$d músicas</item>
+    </plurals>
+</resources>

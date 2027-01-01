@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "com.musicplayer.app"
-        versionCode = 10
-        versionName = "0.4.0-f2"
+        versionCode = 21
+        versionName = "0.5.1-f4"
         testInstrumentationRunner = "com.musicplayer.app.HiltTestRunner"
     }
 
@@ -26,6 +26,17 @@ android {
             dimension = "distribution"
             versionNameSuffix = "-apk"
             buildConfigField("String", "DISTRIBUTION", "\"APK\"")
+        }
+    }
+
+    // Chave só de teste, pública de propósito: sem ela cada compilação no CI sai com uma chave nova e o APK
+    // não instala por cima do anterior. A versão da loja usará uma chave própria, fora do repositório.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
