@@ -159,7 +159,8 @@ private fun CurrentCard(now: NowPlaying, artUri: String?, onToggle: () -> Unit) 
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelMedium, color = content)
             Text(now.title.orEmpty(), style = MaterialTheme.typography.titleLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(now.artist.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val artist = now.artist
+            if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodyMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         PlayPauseButton(now.isPlaying, onToggle, 56, MaterialTheme.colorScheme.primary, content)
     }

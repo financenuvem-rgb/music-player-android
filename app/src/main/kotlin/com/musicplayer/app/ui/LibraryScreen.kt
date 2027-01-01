@@ -229,7 +229,7 @@ private fun AlbumsTab(vm: LibraryViewModel, indexing: Boolean) {
         return
     }
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, top = Spacing.xs, bottom = Spacing.m),
+        GridCells.Adaptive(128.dp), contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, top = Spacing.xs, bottom = Spacing.m),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         items(albums, key = { it.key }) { a ->

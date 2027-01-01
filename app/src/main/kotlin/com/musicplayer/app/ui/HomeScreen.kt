@@ -71,7 +71,7 @@ private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, o
         Modifier.padding(horizontal = ScreenEdge).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Color(tones.deep))
             .clickable(onClick = onOpen).height(IntrinsicSize.Min).heightIn(min = 200.dp),
     ) {
-        Column(Modifier.weight(1f).padding(ScreenEdge)) {
+        Column(Modifier.weight(1.3f).padding(ScreenEdge)) {
             Text(stringResource(if (now.isPlaying) R.string.home_playing else R.string.home_continue), style = MaterialTheme.typography.labelMedium, color = secondary)
             Spacer(Modifier.height(6.dp))
             Text(now.album ?: now.title.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = Color(CoverTones.onDeep), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -87,7 +87,7 @@ private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, o
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(painterResource(if (now.isPlaying) ArcticIcons.Pause else ArcticIcons.Play), null, tint = Color(CoverTones.onAccent))
-                Text(stringResource(if (now.isPlaying) R.string.cd_pause else R.string.home_resume), style = MaterialTheme.typography.labelLarge, color = Color(CoverTones.onAccent))
+                Text(stringResource(if (now.isPlaying) R.string.cd_pause else R.string.home_resume), style = MaterialTheme.typography.labelLarge, color = Color(CoverTones.onAccent), maxLines = 1)
             }
         }
         CoverBox(artUri, 176.dp, Modifier.weight(1f).fillMaxHeight(), RectangleShape)

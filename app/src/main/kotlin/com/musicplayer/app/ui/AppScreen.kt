@@ -128,7 +128,7 @@ fun AppScreen(vm: LibraryViewModel) {
                 BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
             }
             AnimatedVisibility(showPlayer, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true })
+                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, covered = showQueue)
             }
             AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 QueueScreen(vm, now) { queueOpen = false }
@@ -190,7 +190,8 @@ private fun MiniPlayer(now: NowPlaying, artUri: String?, vm: LibraryViewModel, o
             TrackArt(artUri, 64.dp, shape = RectangleShape)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(now.title.orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(now.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val artist = now.artist
+                if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             PlayPauseButton(now.isPlaying, vm::togglePlayPause, 48, primary, MaterialTheme.colorScheme.onPrimary)
             SmallIconButton(ArcticIcons.Next, stringResource(R.string.cd_next), { if (now.hasNext) vm.next() }, tint = MaterialTheme.colorScheme.onSurface)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,9 +50,10 @@ class ScreensTest {
     /** Músicas entram antes de a Activity abrir. */
     private val library = object : org.junit.rules.ExternalResource() {
         override fun before() = runBlocking {
+            putFolderCover()
             titles.forEach { inserted += TestAudio.insertIntoMediaStore(context, "$it.wav") }
         }
-        override fun after() { inserted.forEach { TestAudio.delete(context, it) } }
+        override fun after() { shell("rm -f $FOLDER_COVER"); inserted.forEach { TestAudio.delete(context, it) } }
     }
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(hilt).around(permissions).around(library).around(compose)
@@ -80,9 +82,27 @@ class ScreensTest {
 
     private fun shot(name: String) {
         compose.waitForIdle()
-        for (cmd in listOf("mkdir -p $SHOTS", "screencap -p $SHOTS/${Build.VERSION.SDK_INT}-$name.png")) {
-            instrumentation.uiAutomation.executeShellCommand(cmd).use { fd -> android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).readBytes() }
+        shell("mkdir -p $SHOTS")
+        shell("screencap -p $SHOTS/${Build.VERSION.SDK_INT}-$name.png")
+    }
+
+    private fun shell(cmd: String) {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(cmd)).use { it.readBytes() }
+    }
+
+    /** O sistema usa a imagem da pasta como capa quando a música não traz uma (Android 10+). */
+    private fun putFolderCover() {
+        val bitmap = android.graphics.Bitmap.createBitmap(600, 600, android.graphics.Bitmap.Config.ARGB_8888)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        android.graphics.Canvas(bitmap).apply {
+            drawColor(0xFF123A5E.toInt())
+            paint.color = 0xFFF2A65A.toInt(); drawCircle(400f, 220f, 130f, paint)
+            paint.color = 0xFF0B2338.toInt(); drawRect(0f, 420f, 600f, 600f, paint)
         }
+        val file = java.io.File(context.getExternalFilesDir(null), "capa.jpg")
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        shell("mkdir -p ${FOLDER_COVER.substringBeforeLast('/')}")
+        shell("cp ${file.absolutePath} $FOLDER_COVER")
     }
 
     @Test fun browse_play_queue_andSearch() {
@@ -120,7 +140,8 @@ class ScreensTest {
 
         click("Busca")
         compose.onNodeWithContentDescription("Título, artista, álbum ou compositor").performTextInput("agua viva")
-        waitText(titles[0])
+        // O título já aparece no mini-player; o segundo é o resultado da busca.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(titles[0]).fetchSemanticsNodes().size >= 2 }
         shot("busca")
     }
 
@@ -132,7 +153,7 @@ class ScreensTest {
         click("MPF1Test")
         waitText("Tocar")
         shot("album")
-        click("Tocar")
+        compose.onNodeWithText("Tocar").performScrollTo().performClick()
         compose.waitUntil(20_000) { playback.state.value.isPlaying }
 
         click("Ajustes")
@@ -152,6 +173,7 @@ class ScreensTest {
     }
 
     private companion object {
+        const val FOLDER_COVER = "/sdcard/Music/MPF1Test/albumart.jpg"
         const val SHOTS = "/data/local/tmp/mp-telas"
     }
 }

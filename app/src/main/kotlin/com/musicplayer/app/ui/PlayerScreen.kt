@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
@@ -67,7 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit) {
+fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, covered: Boolean) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val immersive = prefs.playerLayout == PlayerLayout.IMMERSIVE
     val dark = prefs.themeMode.isDark()
@@ -79,7 +80,8 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
     } else {
         PlayerColors(scheme.onBackground, scheme.onSurfaceVariant, scheme.primary, scheme.onPrimary, scheme.outline.copy(alpha = 0.4f))
     }
-    LightStatusIcons(restoreDarkTheme = dark)
+    // Ícones claros só com fundo escuro ou capa atrás deles; com a fila por cima vale o tema.
+    LightStatusIcons(light = !covered && (immersive || cover != null), darkTheme = dark)
 
     val background = Color(if (immersive) tones.deep else if (dark) tones.dark else tones.light)
     Box(Modifier.fillMaxSize().blockTouches().background(background)) {
@@ -100,7 +102,7 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                     Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.weight(1f).heightIn(min = side).statusBarsPadding().navigationBarsPadding(), showClose = true)
                 }
             } else {
-                val coverHeight = (maxHeight * 0.5f).coerceAtMost(maxWidth * 1.15f)
+                val coverHeight = (maxHeight * if (maxHeight < 640.dp) 0.38f else 0.5f).coerceAtMost(maxWidth * 1.15f)
                 val rest = maxHeight - coverHeight
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (immersive) {
@@ -113,6 +115,7 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                     }
                     Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.fillMaxWidth().heightIn(min = rest).navigationBarsPadding(), showClose = false)
                 }
+                if (cover != null && !immersive) Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(listOf(CoverButtonScrim, Color.Transparent))))
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     CoverIconButton(ArcticIcons.ExpandMore, stringResource(R.string.cd_close_player), onClose)
                     if (track != null) Box(Modifier.background(CoverButtonScrim, RoundedCornerShape(50))) { TrackMenu(track, vm, tint = Color.White, onNavigate = onClose, queueActions = false) }
@@ -122,15 +125,14 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
     }
 }
 
-/** A capa (ou o fundo escuro) fica sob a barra de status: ícones claros enquanto o player está aberto. */
 @Composable
-private fun LightStatusIcons(restoreDarkTheme: Boolean) {
+private fun LightStatusIcons(light: Boolean, darkTheme: Boolean) {
     val view = LocalView.current
-    DisposableEffect(view, restoreDarkTheme) {
+    DisposableEffect(view, light, darkTheme) {
         val window = (view.context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.isAppearanceLightStatusBars = false
-        onDispose { controller?.isAppearanceLightStatusBars = !restoreDarkTheme }
+        controller?.isAppearanceLightStatusBars = !light && !darkTheme
+        onDispose { controller?.isAppearanceLightStatusBars = !darkTheme }
     }
 }
 

@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -51,11 +53,13 @@ fun CoverIconButton(icon: Int, description: String, onClick: () -> Unit) {
 
 @Composable
 fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel) {
+    // Em telas baixas a capa encolhe para os botões aparecerem sem rolar.
+    val coverHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.36f).toDp() }.coerceIn(140.dp, 300.dp)
     val discs = d.tracks.mapNotNull { it.discNo }.distinct().size > 1
     LazyColumn(contentPadding = PaddingValues(bottom = Spacing.m)) {
         item {
             Box {
-                CoverBox(d.artUri, 400.dp, Modifier.fillMaxWidth().height(300.dp), RectangleShape)
+                CoverBox(d.artUri, 400.dp, Modifier.fillMaxWidth().height(coverHeight), RectangleShape)
                 Box(Modifier.statusBarsPadding().padding(12.dp)) { CoverIconButton(ArcticIcons.Back, stringResource(R.string.cd_back), vm::closeDetail) }
             }
         }
