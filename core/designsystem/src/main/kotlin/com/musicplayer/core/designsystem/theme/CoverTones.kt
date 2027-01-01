@@ -39,7 +39,9 @@ data class CoverTones(
                 if (s < 0.12f || l < 0.06f || l > 0.95f) continue
                 val b = ((h / 360f) * BUCKETS).toInt().coerceIn(0, BUCKETS - 1)
                 area[b] += s
-                vivid[b] += s * s * (1f - abs(2f * l - 1.1f).coerceAtMost(1f))
+                // O destaque favorece cores vivas de claridade média, mesmo em área menor que a do fundo.
+                val mid = 1f - abs(2f * l - 1.1f).coerceAtMost(1f)
+                vivid[b] += s * s * mid * mid
             }
             if (area.sum() < pixels.size * 0.02f) return fromHues(HUE_ARCTIC, HUE_ARCTIC, neutral = true)
             return fromHues(center(area), center(vivid), neutral = false)
