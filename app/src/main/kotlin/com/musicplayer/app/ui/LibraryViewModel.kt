@@ -1,6 +1,7 @@
 package com.musicplayer.app.ui
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
@@ -19,6 +20,7 @@ import com.musicplayer.core.model.GroupSummary
 import com.musicplayer.core.model.PlayerLayout
 import com.musicplayer.core.model.PlaylistSummary
 import com.musicplayer.core.model.PlaylistTrack
+import com.musicplayer.core.model.ShakeAction
 import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.model.ThemeMode
 import com.musicplayer.core.model.Track
@@ -74,6 +76,7 @@ class LibraryViewModel @Inject constructor(
     private val preferences: PreferencesRepository,
     private val userData: UserDataRepository,
     private val sleepTimer: SleepTimer,
+    private val background: PhotoBackground,
 ) : ViewModel() {
 
     private fun <T> Flow<T>.state(initial: T): StateFlow<T> = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
@@ -109,6 +112,15 @@ class LibraryViewModel @Inject constructor(
     val timer: StateFlow<SleepTimerState> = sleepTimer.state
     val isFavorite: StateFlow<Boolean> = playback.state.map { it.trackId }.distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(false) else userData.isFavorite(id) }.state(false)
+
+    /** Foto de fundo escolhida pelo usuário; nula sem foto. */
+    val photo: StateFlow<PhotoBackground.Photo?> = background.photo
+
+    /** Música aberta na tela de cortar. */
+    private val _trim = MutableStateFlow<Track?>(null)
+    val trim: StateFlow<Track?> = _trim.asStateFlow()
+    fun openTrim(t: Track) { _trim.value = t }
+    fun closeTrim() { _trim.value = null }
 
     private val _permission = MutableStateFlow(AudioPermission.isGranted(context))
     val permissionGranted: StateFlow<Boolean> = _permission.asStateFlow()
@@ -243,6 +255,11 @@ class LibraryViewModel @Inject constructor(
 
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { preferences.setThemeMode(mode) } }
     fun setPlayerLayout(layout: PlayerLayout) { viewModelScope.launch { preferences.setPlayerLayout(layout) } }
+    fun setShakeAction(action: ShakeAction) { viewModelScope.launch { preferences.setShakeAction(action) } }
+    fun setPhoto(uri: Uri) {
+        viewModelScope.launch { if (!background.set(uri)) Toast.makeText(context, R.string.photo_failed, Toast.LENGTH_SHORT).show() }
+    }
+    fun removePhoto() { viewModelScope.launch { background.clear() } }
     fun setSongSort(sort: SongSort) { viewModelScope.launch { preferences.setSongSort(sort) } }
     fun setAlbumsAsGrid(grid: Boolean) { viewModelScope.launch { preferences.setAlbumsAsGrid(grid) } }
 

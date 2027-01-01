@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Seção 23: sem INTERNET no MVP (verificado no CI), sem MANAGE_EXTERNAL_STORAGE, localização,
          contatos, microfone ou telefone. Permissões de leitura e de serviço vêm dos módulos core. -->
+
+    <!-- Só para "Usar como toque": o usuário libera numa tela do Android, e o app funciona sem ela. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".MusicPlayerApplication"

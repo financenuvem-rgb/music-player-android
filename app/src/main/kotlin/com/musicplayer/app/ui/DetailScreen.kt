@@ -114,7 +114,7 @@ fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel, onLightIcons:
 
 @Composable
 private fun AlbumTrackRow(t: Track, number: Int, playing: Boolean, vm: LibraryViewModel, onClick: () -> Unit) {
-    val color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+    val color = if (playing) highlightColor() else MaterialTheme.colorScheme.onBackground
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(start = ScreenEdge, end = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,

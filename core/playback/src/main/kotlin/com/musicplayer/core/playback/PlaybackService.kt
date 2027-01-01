@@ -29,9 +29,15 @@ import com.musicplayer.core.data.LibraryRepository
 import com.musicplayer.core.data.PlaybackStateRepository
 import com.musicplayer.core.data.UserDataRepository
 import com.musicplayer.core.common.ApplicationScope
+import com.musicplayer.core.datastore.PreferencesRepository
+import com.musicplayer.core.model.ShakeAction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.musicplayer.core.model.Track
@@ -59,6 +65,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var savedState: PlaybackStateRepository
     @Inject lateinit var userData: UserDataRepository
     @Inject lateinit var sleepTimer: SleepTimer
+    @Inject lateinit var preferences: PreferencesRepository
     @Inject @field:ApplicationScope lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -95,6 +102,7 @@ class PlaybackService : MediaLibraryService() {
         })
         countPlays(player)
         scope.launch { sleepTimer.state.collectLatest { runSleepTimer(player, it) } }
+        listenToShakes(player)
         restoreQueue(player)
         // Posição salva a cada 10 s durante a reprodução (retomada com tolerância de segundos).
         scope.launch {
@@ -102,6 +110,24 @@ class PlaybackService : MediaLibraryService() {
                 delay(10_000)
                 session?.player?.let { if (it.isPlaying) savePosition(it) }
             }
+        }
+    }
+
+    /** Agitar para trocar: o sensor só fica ligado com a função ativa e música tocando. */
+    private fun listenToShakes(player: ExoPlayer) {
+        val playing = MutableStateFlow(player.isPlaying)
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing.value = isPlaying }
+        })
+        val sensor = ShakeSensor(this)
+        scope.launch {
+            combine(preferences.preferences.map { it.shakeAction }, playing) { action, on -> if (on) action else ShakeAction.OFF }
+                .distinctUntilChanged()
+                .collectLatest { action ->
+                    if (action != ShakeAction.OFF) sensor.listen {
+                        if (action == ShakeAction.NEXT) player.seekToNextMediaItem() else player.seekToPreviousMediaItem()
+                    }
+                }
         }
     }
 

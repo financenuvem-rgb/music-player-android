@@ -3,6 +3,7 @@ package com.musicplayer.core.datastore
 import androidx.datastore.core.CorruptionException
 import com.google.common.truth.Truth.assertThat
 import com.musicplayer.core.model.EqEngineType
+import com.musicplayer.core.model.ShakeAction
 import com.musicplayer.core.model.ThemeMode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -42,7 +43,12 @@ class UserPreferencesSerializerTest {
         assertThat(prefs).isEqualTo(
             UserPreferences(themeMode = ThemeMode.DARK, eqEngine = EqEngineType.CUSTOM, lastIndexedGeneration = 7),
         )
-        assertThat(prefs.schemaVersion).isEqualTo(2)
+        assertThat(prefs.schemaVersion).isEqualTo(3)
+    }
+
+    @Test fun v2File_keepsValues_andShakeStartsOff() = runTest {
+        val prefs = read("""{"schemaVersion":2,"themeMode":"DARK","albumsAsGrid":false}""")
+        assertThat(prefs).isEqualTo(UserPreferences(themeMode = ThemeMode.DARK, albumsAsGrid = false, shakeAction = ShakeAction.OFF))
     }
 
     @Test fun unknownEnumValue_fallsBackToDefault() = runTest {

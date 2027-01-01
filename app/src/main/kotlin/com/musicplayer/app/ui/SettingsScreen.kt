@@ -1,7 +1,11 @@
 package com.musicplayer.app.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +25,7 @@ import com.musicplayer.app.R
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.Spacing
 import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.ShakeAction
 import com.musicplayer.core.model.ThemeMode
 
 /** Só o que a F2 entrega. Áudio, Automotivo, Backup e Privacidade entram com as fases deles. */
@@ -46,6 +51,14 @@ fun SettingsScreen(vm: LibraryViewModel, onOpenDiagnostics: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        PhotoSetting(vm)
+        Setting(stringResource(R.string.settings_shake)) {
+            Segmented(
+                listOf(ShakeAction.OFF to stringResource(R.string.state_off), ShakeAction.NEXT to stringResource(R.string.cd_next), ShakeAction.PREVIOUS to stringResource(R.string.cd_previous)),
+                prefs.shakeAction, vm::setShakeAction,
+            )
+            Text(stringResource(R.string.settings_shake_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Column {
             MediaRow(
                 stringResource(R.string.settings_rescan), stringResource(if (indexing) R.string.library_indexing else R.string.settings_rescan_hint),
@@ -60,6 +73,23 @@ fun SettingsScreen(vm: LibraryViewModel, onOpenDiagnostics: () -> Unit) {
             stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = ScreenEdge),
         )
+    }
+}
+
+/** A foto vem do seletor do Android, que entrega só a imagem escolhida, sem permissão de acesso à galeria. */
+@Composable
+private fun PhotoSetting(vm: LibraryViewModel) {
+    val photo by vm.photo.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::setPhoto) }
+    Setting(stringResource(R.string.settings_photo)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            PillButton(
+                stringResource(if (photo == null) R.string.photo_choose else R.string.photo_change),
+                { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f), icon = ArcticIcons.Image,
+            )
+            if (photo != null) PillButton(stringResource(R.string.photo_remove), vm::removePhoto, Modifier.weight(1f))
+        }
+        Text(stringResource(R.string.settings_photo_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

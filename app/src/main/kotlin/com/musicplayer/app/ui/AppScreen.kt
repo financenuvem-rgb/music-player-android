@@ -57,6 +57,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
+import com.musicplayer.app.trim.TrimScreen
 import com.musicplayer.app.diagnostics.DiagnosticsScreen
 import com.musicplayer.app.diagnostics.DiagnosticsViewModel
 import com.musicplayer.core.designsystem.icon.ArcticIcons
@@ -84,6 +85,8 @@ fun AppScreen(vm: LibraryViewModel) {
     val detail by vm.detail.collectAsStateWithLifecycle()
     val tracks by vm.tracksById.collectAsStateWithLifecycle()
     val track = now.trackId?.let { tracks[it] }
+    val photo by vm.photo.collectAsStateWithLifecycle()
+    val trim by vm.trim.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var libraryTab by rememberSaveable { mutableIntStateOf(LIBRARY_SONGS) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
@@ -94,11 +97,11 @@ fun AppScreen(vm: LibraryViewModel) {
     val showPlayer = playerOpen && hasTrack
     val showQueue = queueOpen && showPlayer
 
-    // Ícones da barra de status: claros sobre capa ou fundo escuro; com a fila aberta vale o tema.
+    // Ícones da barra de status: claros sobre capa ou fundo escuro; com a fila ou o corte aberto vale o tema.
     var detailLight by remember { mutableStateOf(false) }
     var playerLight by remember { mutableStateOf(false) }
     val theme by vm.themeMode.collectAsStateWithLifecycle()
-    StatusIcons(light = theme.isDark() || if (showPlayer) playerLight && !showQueue else detailLight)
+    StatusIcons(light = theme.isDark() || (trim == null && (if (showPlayer) playerLight && !showQueue else detailLight)))
 
     LifecycleResumeEffect(Unit) { vm.onResume(); onPauseOrDispose { } }
 
@@ -109,9 +112,11 @@ fun AppScreen(vm: LibraryViewModel) {
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Box {
-            // Com o player aberto, o leitor de tela não enxerga o que está coberto.
-            val covered = if (showPlayer) Modifier.clearAndSetSemantics {} else Modifier
-            Column(covered.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+            // Com o player ou o corte aberto, o leitor de tela não enxerga o que está coberto.
+            val trimming = trim != null
+            val hidden = Modifier.clearAndSetSemantics {}
+            val covered = if (showPlayer || trimming) hidden else Modifier
+            PhotoBackdrop(photo) { Column(covered.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                 if (!permission) {
                     PermissionGate(vm)
                     return@Column
@@ -139,14 +144,15 @@ fun AppScreen(vm: LibraryViewModel) {
                 }
                 if (hasTrack) MiniPlayer(now, track?.uri, vm, onOpen = { playerOpen = true }) { playerOpen = true; queueOpen = true }
                 BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
-            }
-            AnimatedVisibility(showPlayer, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            } }
+            AnimatedVisibility(showPlayer, modifier = if (trimming) hidden else Modifier, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onLightIcons = { playerLight = it })
             }
             AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 QueueScreen(vm, now) { queueOpen = false }
             }
             AddToPlaylistDialog(vm)
+            trim?.let { TrimScreen(it, onClose = vm::closeTrim) }
         }
     }
 }

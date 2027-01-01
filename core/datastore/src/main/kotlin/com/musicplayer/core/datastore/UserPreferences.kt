@@ -2,6 +2,7 @@ package com.musicplayer.core.datastore
 
 import com.musicplayer.core.model.EqEngineType
 import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.ShakeAction
 import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.model.ThemeMode
 import kotlinx.serialization.Serializable
@@ -25,8 +26,10 @@ data class UserPreferences(
     val playerLayout: PlayerLayout = PlayerLayout.CLASSIC,
     val songSort: SongSort = SongSort.TITLE,
     val albumsAsGrid: Boolean = true,
+    /** Desligado por padrão: no carro ou correndo, um tranco poderia trocar a música sem querer. */
+    val shakeAction: ShakeAction = ShakeAction.OFF,
 ) {
     companion object {
-        const val CURRENT_SCHEMA = 2
+        const val CURRENT_SCHEMA = 3
     }
 }
