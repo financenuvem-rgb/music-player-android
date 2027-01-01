@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import com.musicplayer.core.model.AlbumSummary
 import com.musicplayer.core.model.ArtistSummary
+import com.musicplayer.core.model.GroupSummary
+import com.musicplayer.core.database.dao.AlbumRow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -40,9 +42,20 @@ class LibraryRepository @Inject constructor(
 
     val tracks: Flow<List<Track>> = dao.observeAllTracks().map { list -> list.map { it.asModel() } }
 
-    val albums: Flow<List<AlbumSummary>> = dao.observeAlbumRows().map { rows ->
-        rows.map { r -> AlbumSummary(r.album.key, r.album.name, r.album.artist, r.album.trackCount, r.album.year, r.artUri) }
+    val albums: Flow<List<AlbumSummary>> = dao.observeAlbumRows().map { it.asSummaries() }
+
+    fun recentlyAddedAlbums(limit: Int): Flow<List<AlbumSummary>> = dao.observeRecentlyAddedAlbums(limit).map { it.asSummaries() }
+
+    fun recentlyPlayedAlbums(limit: Int): Flow<List<AlbumSummary>> = dao.observeRecentlyPlayedAlbums(limit).map { it.asSummaries() }
+
+    val genres: Flow<List<GroupSummary>> = dao.observeGenres().map { list -> list.map { GroupSummary(it.key, it.name, it.trackCount) } }
+
+    val folders: Flow<List<GroupSummary>> = dao.observeFolders().map { list ->
+        list.map { GroupSummary(it.relativePath, it.relativePath.trim('/').substringAfterLast('/').ifEmpty { "/" }, it.trackCount, it.volume) }
     }
+
+    private fun List<AlbumRow>.asSummaries() =
+        map { r -> AlbumSummary(r.album.key, r.album.name, r.album.artist, r.album.trackCount, r.album.year, r.artUri) }
 
     val artists: Flow<List<ArtistSummary>> = dao.observeArtistRows().map { rows ->
         rows.map { r -> ArtistSummary(r.artist.key, r.artist.name, r.artist.trackCount, r.artUri) }
@@ -51,6 +64,10 @@ class LibraryRepository @Inject constructor(
     suspend fun albumTracks(key: String): List<Track> = dao.tracksByAlbum(key).map { it.asModel() }
 
     suspend fun artistTracks(key: String): List<Track> = dao.tracksByArtist(key).map { it.asModel() }
+
+    suspend fun genreTracks(key: String): List<Track> = dao.tracksByGenre(key).map { it.asModel() }
+
+    suspend fun folderTracks(volume: String, relativePath: String): List<Track> = dao.tracksByFolder(volume, relativePath).map { it.asModel() }
 
     /** Sinal de mudança do MediaStore (ContentObserver) para reindexar com o app aberto. */
     fun mediaChanges(): Flow<Unit> = source.changes()

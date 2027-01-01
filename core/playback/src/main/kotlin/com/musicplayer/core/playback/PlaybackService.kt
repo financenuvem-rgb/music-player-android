@@ -27,8 +27,11 @@ import com.musicplayer.core.audio.EqualizerController
 import com.musicplayer.core.common.PROBE_LOG_TAG
 import com.musicplayer.core.data.LibraryRepository
 import com.musicplayer.core.data.PlaybackStateRepository
+import com.musicplayer.core.data.UserDataRepository
 import com.musicplayer.core.common.ApplicationScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.musicplayer.core.model.Track
@@ -37,13 +40,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 
 /**
  * Serviço de mídia mínimo da F1: reprodução em segundo plano, notificação de mídia e controles na
  * tela bloqueada (ambos gerados pelo Media3 a partir da sessão), foco de áudio e pausa ao desconectar
- * fone/Bluetooth. Fila persistente, retomada e árvore completa do carro ficam para a F2/F4.
+ * fone/Bluetooth. A F2 acrescenta o timer de desligamento e a contagem de reproduções; a árvore completa
+ * do carro fica para a F4.
  */
 @OptIn(UnstableApi::class)
 @AndroidEntryPoint
@@ -52,6 +57,8 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var equalizer: EqualizerController
     @Inject lateinit var savedState: PlaybackStateRepository
+    @Inject lateinit var userData: UserDataRepository
+    @Inject lateinit var sleepTimer: SleepTimer
     @Inject @field:ApplicationScope lateinit var appScope: CoroutineScope
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -86,12 +93,69 @@ class PlaybackService : MediaLibraryService() {
                         Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) savePosition(player)
             }
         })
+        countPlays(player)
+        scope.launch { sleepTimer.state.collectLatest { runSleepTimer(player, it) } }
         restoreQueue(player)
         // Posição salva a cada 10 s durante a reprodução (retomada com tolerância de segundos).
         scope.launch {
             while (isActive) {
                 delay(10_000)
                 session?.player?.let { if (it.isPlaying) savePosition(it) }
+            }
+        }
+    }
+
+    private fun countPlays(player: ExoPlayer) {
+        val counter = ListenCounter()
+        var ticker: Job? = null
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // Editar a fila também gera este evento; só uma nova reprodução zera a contagem.
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED || player.currentPosition < TICK_MS) counter.reset()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                ticker?.cancel()
+                if (!isPlaying) return
+                ticker = scope.launch {
+                    while (isActive) {
+                        delay(TICK_MS)
+                        if (!counter.listened(TICK_MS, player.duration)) continue
+                        val id = player.currentMediaItem?.mediaId?.removePrefix(TRACK_PREFIX)?.toLongOrNull() ?: continue
+                        appScope.launch { runCatching { userData.countPlay(id) } }
+                    }
+                }
+            }
+        })
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleepTimer.cancel()
+            }
+        })
+    }
+
+    /** Roda até o timer mudar; cancelar no meio da redução devolve o volume normal. */
+    private suspend fun runSleepTimer(player: ExoPlayer, state: SleepTimerState) {
+        when (state) {
+            SleepTimerState.Off -> Unit
+            SleepTimerState.EndOfTrack -> try {
+                player.pauseAtEndOfMediaItems = true
+                awaitCancellation()
+            } finally {
+                player.pauseAtEndOfMediaItems = false
+            }
+            is SleepTimerState.At -> {
+                delay((state.remainingMs() - FADE_MS).coerceAtLeast(0))
+                try {
+                    while (state.remainingMs() > 0) {
+                        player.volume = (state.remainingMs().toFloat() / FADE_MS).coerceIn(0f, 1f)
+                        delay(FADE_STEP_MS)
+                    }
+                    player.pause()
+                } finally {
+                    player.volume = 1f
+                }
+                sleepTimer.cancel()
             }
         }
     }
@@ -169,13 +233,14 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         session?.player?.let(::savePosition)
+        scope.cancel() // antes do release: o timer devolve o volume ao player ainda válido
+        sleepTimer.cancel()
         session?.run {
             player.release()
             release()
         }
         session = null
         equalizer.onPlayerReleased()
-        scope.cancel()
         super.onDestroy()
     }
 
@@ -226,6 +291,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        private const val TICK_MS = 1_000L
+        private const val FADE_MS = 10_000L
+        private const val FADE_STEP_MS = 200L
         const val ROOT_ID = "root"
         const val TRACK_PREFIX = "track:"
 

@@ -28,4 +28,11 @@ class TextNormalizerTest {
         assertThat(TextNormalizer.key("Caetano Veloso", "Transa")).isEqualTo("caetano veloso|transa")
         assertThat(TextNormalizer.key(null, "Álbum")).isEqualTo("|album")
     }
+
+    @Test fun prefixMatch_ignoresAccentsAndOrder() {
+        val q = TextNormalizer.normalize("céu aça")
+        assertThat(TextNormalizer.matchesPrefixes(q, "Açaí no Céu")).isTrue()
+        assertThat(TextNormalizer.matchesPrefixes(q, "Céu Azul")).isFalse()
+        assertThat(TextNormalizer.matchesPrefixes("", "Céu")).isFalse()
+    }
 }

@@ -17,4 +17,12 @@ data class ArtistSummary(
     val artUri: String?,
 )
 
+/** Gênero ou pasta: um nome e uma contagem. Em pastas, [key] é o caminho relativo e [volume] o armazenamento. */
+data class GroupSummary(
+    val key: String,
+    val name: String,
+    val trackCount: Int,
+    val volume: String? = null,
+)
+
 enum class RepeatMode { OFF, ALL, ONE }

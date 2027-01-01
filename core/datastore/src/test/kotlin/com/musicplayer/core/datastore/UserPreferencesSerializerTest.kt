@@ -37,6 +37,14 @@ class UserPreferencesSerializerTest {
         assertThat(prefs.eqEngine).isEqualTo(EqEngineType.OFF)
     }
 
+    @Test fun v1File_keepsValues_andGainsF2Defaults() = runTest {
+        val prefs = read("""{"schemaVersion":1,"themeMode":"DARK","eqEngine":"CUSTOM","lastIndexedGeneration":7}""")
+        assertThat(prefs).isEqualTo(
+            UserPreferences(themeMode = ThemeMode.DARK, eqEngine = EqEngineType.CUSTOM, lastIndexedGeneration = 7),
+        )
+        assertThat(prefs.schemaVersion).isEqualTo(2)
+    }
+
     @Test fun unknownEnumValue_fallsBackToDefault() = runTest {
         assertThat(read("""{"themeMode":"NEON"}""").themeMode).isEqualTo(ThemeMode.SYSTEM)
     }

@@ -104,6 +104,35 @@ abstract class LibraryDao {
     @Query("SELECT * FROM track WHERE artistKey = :key AND isHidden = 0 ORDER BY album COLLATE NOCASE, discNo, trackNo, title COLLATE NOCASE")
     abstract suspend fun tracksByArtist(key: String): List<TrackEntity>
 
+    @Query("SELECT * FROM track WHERE genreKey = :key AND isHidden = 0 ORDER BY title COLLATE NOCASE")
+    abstract suspend fun tracksByGenre(key: String): List<TrackEntity>
+
+    @Query("SELECT * FROM track WHERE volume = :volume AND relativePath = :relativePath AND isHidden = 0 ORDER BY fileName COLLATE NOCASE")
+    abstract suspend fun tracksByFolder(volume: String, relativePath: String): List<TrackEntity>
+
+    /** Álbuns com as faixas mais novas no aparelho. */
+    @Query(
+        """
+        SELECT album.*, (SELECT t.uri FROM track t WHERE t.albumKey = album.`key` AND t.isHidden = 0 LIMIT 1) AS artUri
+        FROM album JOIN (SELECT albumKey AS k, MAX(dateAdded) AS d FROM track WHERE isHidden = 0 GROUP BY albumKey) r ON r.k = album.`key`
+        ORDER BY r.d DESC, album.name COLLATE NOCASE LIMIT :limit
+        """,
+    )
+    abstract fun observeRecentlyAddedAlbums(limit: Int): Flow<List<AlbumRow>>
+
+    /** Álbuns pela última reprodução contada de alguma faixa. */
+    @Query(
+        """
+        SELECT album.*, (SELECT t.uri FROM track t WHERE t.albumKey = album.`key` AND t.isHidden = 0 LIMIT 1) AS artUri
+        FROM album JOIN (
+            SELECT t.albumKey AS k, MAX(s.lastPlayedAt) AS d FROM track_stats s JOIN track t ON t.id = s.trackId
+            WHERE t.isHidden = 0 AND s.lastPlayedAt IS NOT NULL GROUP BY t.albumKey
+        ) r ON r.k = album.`key`
+        ORDER BY r.d DESC LIMIT :limit
+        """,
+    )
+    abstract fun observeRecentlyPlayedAlbums(limit: Int): Flow<List<AlbumRow>>
+
     @Query("SELECT * FROM genre ORDER BY name COLLATE NOCASE")
     abstract fun observeGenres(): Flow<List<GenreEntity>>
 

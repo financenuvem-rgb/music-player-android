@@ -1,6 +1,8 @@
 package com.musicplayer.core.datastore
 
 import com.musicplayer.core.model.EqEngineType
+import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.model.ThemeMode
 import kotlinx.serialization.Serializable
 
@@ -20,8 +22,11 @@ data class UserPreferences(
     /** Última geração do MediaStore indexada (Android 11+), para verificação incremental. */
     val lastIndexedGeneration: Long = -1,
     val lastIndexedVersion: String? = null,
+    val playerLayout: PlayerLayout = PlayerLayout.CLASSIC,
+    val songSort: SongSort = SongSort.TITLE,
+    val albumsAsGrid: Boolean = true,
 ) {
     companion object {
-        const val CURRENT_SCHEMA = 1
+        const val CURRENT_SCHEMA = 2
     }
 }
