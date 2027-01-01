@@ -1,6 +1,5 @@
 package com.musicplayer.app.ui
 
-import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,20 +38,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
 import com.musicplayer.core.designsystem.icon.ArcticIcons
@@ -68,7 +63,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, covered: Boolean) {
+fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, onLightIcons: (Boolean) -> Unit) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val immersive = prefs.playerLayout == PlayerLayout.IMMERSIVE
     val dark = prefs.themeMode.isDark()
@@ -80,8 +75,8 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
     } else {
         PlayerColors(scheme.onBackground, scheme.onSurfaceVariant, scheme.primary, scheme.onPrimary, scheme.outline.copy(alpha = 0.4f))
     }
-    // Ícones claros só com fundo escuro ou capa atrás deles; com a fila por cima vale o tema.
-    LightStatusIcons(light = !covered && (immersive || cover != null), darkTheme = dark)
+    // Ícones claros só com fundo escuro ou capa atrás deles.
+    ReportLightIcons(immersive || cover != null, onLightIcons)
 
     val background = Color(if (immersive) tones.deep else if (dark) tones.dark else tones.light)
     Box(Modifier.fillMaxSize().blockTouches().background(background)) {
@@ -115,24 +110,13 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
                     }
                     Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.fillMaxWidth().heightIn(min = rest).navigationBarsPadding(), showClose = false)
                 }
-                if (cover != null && !immersive) Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(listOf(CoverButtonScrim, Color.Transparent))))
+                if (cover != null && !immersive) CoverTopScrim()
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     CoverIconButton(ArcticIcons.ExpandMore, stringResource(R.string.cd_close_player), onClose)
                     if (track != null) Box(Modifier.background(CoverButtonScrim, RoundedCornerShape(50))) { TrackMenu(track, vm, tint = Color.White, onNavigate = onClose, queueActions = false) }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LightStatusIcons(light: Boolean, darkTheme: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, light, darkTheme) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.isAppearanceLightStatusBars = !light && !darkTheme
-        onDispose { controller?.isAppearanceLightStatusBars = !darkTheme }
     }
 }
 

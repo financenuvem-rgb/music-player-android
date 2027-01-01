@@ -1,6 +1,7 @@
 package com.musicplayer.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -33,9 +34,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -45,12 +48,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +64,7 @@ import com.musicplayer.app.diagnostics.DiagnosticsScreen
 import com.musicplayer.app.diagnostics.DiagnosticsViewModel
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.Spacing
+import com.musicplayer.core.designsystem.theme.isDark
 import com.musicplayer.core.mediastore.AudioPermission
 import com.musicplayer.core.playback.NowPlaying
 import kotlin.math.abs
@@ -89,6 +95,12 @@ fun AppScreen(vm: LibraryViewModel) {
     val showPlayer = playerOpen && hasTrack
     val showQueue = queueOpen && showPlayer
 
+    // Ícones da barra de status: claros sobre capa ou fundo escuro; com a fila aberta vale o tema.
+    var detailLight by remember { mutableStateOf(false) }
+    var playerLight by remember { mutableStateOf(false) }
+    val theme by vm.themeMode.collectAsStateWithLifecycle()
+    StatusIcons(light = theme.isDark() || if (showPlayer) playerLight && !showQueue else detailLight)
+
     LifecycleResumeEffect(Unit) { vm.onResume(); onPauseOrDispose { } }
 
     BackHandler(enabled = tab != 0 && detail == null && !diagnostics && !showPlayer) { tab = 0 }
@@ -109,7 +121,7 @@ fun AppScreen(vm: LibraryViewModel) {
                     val d = detail
                     when {
                         d?.playlistId != null -> PlaylistScreen(d.playlistId, now, vm, covered = showPlayer)
-                        d != null -> DetailScreen(d, now, vm)
+                        d != null -> DetailScreen(d, now, vm) { detailLight = it }
                         diagnostics -> {
                             val dvm: DiagnosticsViewModel = hiltViewModel()
                             val st by dvm.state.collectAsStateWithLifecycle()
@@ -129,7 +141,7 @@ fun AppScreen(vm: LibraryViewModel) {
                 BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
             }
             AnimatedVisibility(showPlayer, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, covered = showQueue)
+                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onLightIcons = { playerLight = it })
             }
             AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 QueueScreen(vm, now) { queueOpen = false }
@@ -137,6 +149,13 @@ fun AppScreen(vm: LibraryViewModel) {
             AddToPlaylistDialog(vm)
         }
     }
+}
+
+@Composable
+private fun StatusIcons(light: Boolean) {
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    LaunchedEffect(light) { activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !light } }
 }
 
 /** Impede que toques em áreas vazias de uma tela sobreposta cheguem à tela de baixo. */

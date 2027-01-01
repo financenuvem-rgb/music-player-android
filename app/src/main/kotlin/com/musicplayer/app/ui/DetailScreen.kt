@@ -16,14 +16,20 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
@@ -51,16 +57,37 @@ fun CoverIconButton(icon: Int, description: String, onClick: () -> Unit) {
     }
 }
 
+/** Escurece o topo da capa para os ícones claros da barra de status. */
 @Composable
-fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel) {
+fun CoverTopScrim() = Box(Modifier.fillMaxWidth().height(96.dp).background(Brush.verticalGradient(listOf(CoverButtonScrim, Color.Transparent))))
+
+/** Avisa a tela principal que há uma imagem escura sob a barra de status. */
+@Composable
+fun ReportLightIcons(light: Boolean, onChange: (Boolean) -> Unit) {
+    DisposableEffect(light) {
+        onChange(light)
+        onDispose { onChange(false) }
+    }
+}
+
+@Composable
+fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel, onLightIcons: (Boolean) -> Unit) {
     // Em telas baixas a capa encolhe para os botões aparecerem sem rolar.
     val coverHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.36f).toDp() }.coerceIn(140.dp, 300.dp)
     val discs = d.tracks.mapNotNull { it.discNo }.distinct().size > 1
-    LazyColumn(contentPadding = PaddingValues(bottom = Spacing.m)) {
+    val list = rememberLazyListState()
+    val cover by rememberCover(d.artUri, 400.dp)
+    val underBar by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
+    ReportLightIcons(cover != null && underBar, onLightIcons)
+    LazyColumn(state = list, contentPadding = PaddingValues(bottom = Spacing.m)) {
         item {
             Box {
                 CoverBox(d.artUri, 400.dp, Modifier.fillMaxWidth().height(coverHeight), RectangleShape)
-                Box(Modifier.statusBarsPadding().padding(12.dp)) { CoverIconButton(ArcticIcons.Back, stringResource(R.string.cd_back), vm::closeDetail) }
+                if (cover != null) CoverTopScrim()
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    CoverIconButton(ArcticIcons.Back, stringResource(R.string.cd_back), vm::closeDetail)
+                    CoverIconButton(ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist)) { vm.askPlaylist(d.tracks) }
+                }
             }
         }
         item {
@@ -72,10 +99,9 @@ fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel) {
                     if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60) else stringResource(R.string.duration_minutes, minutes.coerceAtLeast(1)),
                 )
                 Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PillButton(stringResource(R.string.cd_play), { if (d.tracks.isNotEmpty()) vm.play(d.tracks, 0) }, Modifier.weight(1f), ArcticIcons.Play, primary = true)
                     PillButton(stringResource(R.string.action_shuffle_all), { vm.shuffleAll(d.tracks) }, Modifier.weight(1f), ArcticIcons.Shuffle)
-                    SmallIconButton(ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), { vm.askPlaylist(d.tracks) }, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }

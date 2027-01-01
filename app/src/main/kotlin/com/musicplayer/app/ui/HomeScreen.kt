@@ -3,18 +3,18 @@ package com.musicplayer.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -62,16 +62,18 @@ fun HomeScreen(vm: LibraryViewModel, now: NowPlaying, artUri: String?, onOpenPla
     }
 }
 
+/** Parte do cartão ocupada pelo texto. */
+private const val TEXT_SHARE = 0.56f
+
 @Composable
 private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, onToggle: () -> Unit) {
     val cover by rememberCover(artUri, 176.dp)
     val tones = cover?.tones ?: CoverTones.Default
     val secondary = Color(CoverTones.onDeepSecondary)
-    Row(
-        Modifier.padding(horizontal = ScreenEdge).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Color(tones.deep))
-            .clickable(onClick = onOpen).height(IntrinsicSize.Min).heightIn(min = 200.dp),
-    ) {
-        Column(Modifier.weight(1.3f).padding(ScreenEdge)) {
+    // O texto define a altura; a capa só preenche o que sobra, qualquer que seja o tamanho da imagem.
+    Box(Modifier.padding(horizontal = ScreenEdge).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Color(tones.deep)).clickable(onClick = onOpen)) {
+        CoverBox(artUri, 176.dp, Modifier.matchParentSize().wrapContentWidth(Alignment.End).fillMaxWidth(1f - TEXT_SHARE), RectangleShape)
+        Column(Modifier.fillMaxWidth(TEXT_SHARE).heightIn(min = 200.dp).padding(ScreenEdge)) {
             Text(stringResource(if (now.isPlaying) R.string.home_playing else R.string.home_continue), style = MaterialTheme.typography.labelMedium, color = secondary)
             Spacer(Modifier.height(6.dp))
             Text(now.album ?: now.title.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = Color(CoverTones.onDeep), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -80,7 +82,7 @@ private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, o
                 if (now.shuffle || now.queueSize < 2) now.title.orEmpty() else stringResource(R.string.queue_position, now.queueIndex + 1, now.queueSize),
                 style = MaterialTheme.typography.bodySmall, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(Spacing.m).weight(1f))
+            Spacer(Modifier.height(Spacing.l))
             Row(
                 Modifier.clip(CircleShape).background(Color(tones.accent)).clickable(role = Role.Button, onClick = onToggle)
                     .heightIn(min = TouchTarget.min).padding(start = 12.dp, end = 18.dp),
@@ -90,7 +92,6 @@ private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, o
                 Text(stringResource(if (now.isPlaying) R.string.cd_pause else R.string.home_resume), style = MaterialTheme.typography.labelLarge, color = Color(CoverTones.onAccent), maxLines = 1)
             }
         }
-        CoverBox(artUri, 176.dp, Modifier.weight(1f).fillMaxHeight(), RectangleShape)
     }
 }
 
