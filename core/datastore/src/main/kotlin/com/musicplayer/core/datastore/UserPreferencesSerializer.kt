@@ -64,7 +64,7 @@ class PreferencesMigrations(private val steps: Map<Int, (JsonObject) -> JsonObje
     }
 
     companion object {
-        /** Vazio na v1. */
-        val DEFAULT = PreferencesMigrations(emptyMap())
+        /** 1→2 (F2): só campos novos com padrão (layout do player, ordenação, grade de álbuns). */
+        val DEFAULT = PreferencesMigrations(mapOf(1 to { it }))
     }
 }

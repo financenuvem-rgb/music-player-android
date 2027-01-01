@@ -25,4 +25,5 @@ object DatabaseModule {
     @Provides fun libraryDao(db: MusicDatabase) = db.libraryDao()
     @Provides fun playbackDao(db: MusicDatabase) = db.playbackDao()
     @Provides fun eqPresetDao(db: MusicDatabase) = db.eqPresetDao()
+    @Provides fun userDataDao(db: MusicDatabase) = db.userDataDao()
 }

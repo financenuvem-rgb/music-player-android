@@ -6,6 +6,8 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import com.musicplayer.core.model.EqEngineType
+import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.model.ThemeMode
 import dagger.Module
 import dagger.Provides
@@ -26,6 +28,12 @@ class PreferencesRepository @Inject constructor(
     suspend fun current(): UserPreferences = store.data.first()
 
     suspend fun setThemeMode(mode: ThemeMode) = store.updateData { it.copy(themeMode = mode) }
+
+    suspend fun setPlayerLayout(layout: PlayerLayout) = store.updateData { it.copy(playerLayout = layout) }
+
+    suspend fun setSongSort(sort: SongSort) = store.updateData { it.copy(songSort = sort) }
+
+    suspend fun setAlbumsAsGrid(grid: Boolean) = store.updateData { it.copy(albumsAsGrid = grid) }
 
     suspend fun setEqEngine(engine: EqEngineType) = store.updateData { it.copy(eqEngine = engine) }
 

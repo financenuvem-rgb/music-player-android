@@ -1,119 +1,216 @@
 package com.musicplayer.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
 import com.musicplayer.app.diagnostics.DiagnosticsScreen
 import com.musicplayer.app.diagnostics.DiagnosticsViewModel
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.musicplayer.core.designsystem.component.ControlIconButton
-import com.musicplayer.core.designsystem.component.PrimaryPlayButton
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.Spacing
+import com.musicplayer.core.designsystem.theme.isDark
 import com.musicplayer.core.mediastore.AudioPermission
-import com.musicplayer.core.model.RepeatMode
-import com.musicplayer.core.model.Track
 import com.musicplayer.core.playback.NowPlaying
+import kotlin.math.abs
 
-/**
- * Interface provisória de uso (pedido do usuário em 29/11/2026: testar o app no R1 antes das telas finais).
- * Usa o design system e controla a reprodução só pela sessão; será substituída pelas telas da F2.
- */
+private class Destination(val label: Int, val icon: Int, val iconSelected: Int)
+
+private val destinations = listOf(
+    Destination(R.string.tab_home, ArcticIcons.Home, ArcticIcons.HomeFilled),
+    Destination(R.string.tab_library, ArcticIcons.Library, ArcticIcons.LibraryFilled),
+    Destination(R.string.tab_playlists, ArcticIcons.Queue, ArcticIcons.Queue),
+    Destination(R.string.tab_search, ArcticIcons.Search, ArcticIcons.Search),
+    Destination(R.string.tab_settings, ArcticIcons.Settings, ArcticIcons.SettingsFilled),
+)
+
+/** Estrutura do app (seção 6): cinco abas, mini-player fixo acima delas, player e fila por cima de tudo. */
 @Composable
 fun AppScreen(vm: LibraryViewModel) {
     val permission by vm.permissionGranted.collectAsStateWithLifecycle()
     val now by vm.nowPlaying.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
+    val tracks by vm.tracksById.collectAsStateWithLifecycle()
+    val track = now.trackId?.let { tracks[it] }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var libraryTab by rememberSaveable { mutableIntStateOf(LIBRARY_SONGS) }
+    var diagnostics by rememberSaveable { mutableStateOf(false) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
+    var queueOpen by rememberSaveable { mutableStateOf(false) }
+    val states = rememberSaveableStateHolder()
+    val hasTrack = now.title != null
+    val showPlayer = playerOpen && hasTrack
+    val showQueue = queueOpen && showPlayer
 
-    BackHandler(enabled = playerOpen) { playerOpen = false }
-    BackHandler(enabled = !playerOpen && detail != null) { vm.closeDetail() }
+    // Ícones da barra de status: claros sobre capa ou fundo escuro; com a fila aberta vale o tema.
+    var detailLight by remember { mutableStateOf(false) }
+    var playerLight by remember { mutableStateOf(false) }
+    val theme by vm.themeMode.collectAsStateWithLifecycle()
+    StatusIcons(light = theme.isDark() || if (showPlayer) playerLight && !showQueue else detailLight)
+
+    LifecycleResumeEffect(Unit) { vm.onResume(); onPauseOrDispose { } }
+
+    BackHandler(enabled = tab != 0 && detail == null && !diagnostics && !showPlayer) { tab = 0 }
+    BackHandler(enabled = diagnostics && detail == null && !showPlayer) { diagnostics = false }
+    BackHandler(enabled = detail != null && !showPlayer) { vm.closeDetail() }
+    BackHandler(enabled = showPlayer) { if (showQueue) queueOpen = false else playerOpen = false }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-            if (playerOpen && now.title != null) {
-                FullPlayer(now, vm, onClose = { playerOpen = false })
-                return@Column
-            }
-            if (!permission) {
-                PermissionGate(vm)
-                return@Column
-            }
-            val tabs = listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists, R.string.tab_search, R.string.tab_diagnostics)
-            Box(Modifier.weight(1f)) {
-                val d = detail
-                if (d != null) {
-                    DetailList(d, now, vm)
-                } else {
-                    Column {
-                        ScrollableTabRow(selectedTabIndex = tab, edgePadding = Spacing.s, containerColor = MaterialTheme.colorScheme.background) {
-                            tabs.forEachIndexed { i, label -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(label)) }) }
+        Box {
+            // Com o player aberto, o leitor de tela não enxerga o que está coberto.
+            val covered = if (showPlayer) Modifier.clearAndSetSemantics {} else Modifier
+            Column(covered.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                if (!permission) {
+                    PermissionGate(vm)
+                    return@Column
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val d = detail
+                    when {
+                        d?.playlistId != null -> PlaylistScreen(d.playlistId, now, vm, covered = showPlayer)
+                        d != null -> DetailScreen(d, now, vm) { detailLight = it }
+                        diagnostics -> {
+                            val dvm: DiagnosticsViewModel = hiltViewModel()
+                            val st by dvm.state.collectAsStateWithLifecycle()
+                            DiagnosticsScreen(st, dvm)
                         }
-                        when (tab) {
-                            0 -> SongsTab(vm, now)
-                            1 -> AlbumsTab(vm)
-                            2 -> ArtistsTab(vm)
-                            3 -> SearchTab(vm, now)
-                            else -> {
-                                val dvm: DiagnosticsViewModel = hiltViewModel()
-                                val st by dvm.state.collectAsStateWithLifecycle()
-                                DiagnosticsScreen(st, dvm)
+                        else -> states.SaveableStateProvider(tab) {
+                            when (tab) {
+                                0 -> HomeScreen(vm) { libraryTab = it; tab = 1 }
+                                1 -> LibraryScreen(vm, now, libraryTab) { libraryTab = it }
+                                2 -> PlaylistsScreen(vm)
+                                3 -> SearchScreen(vm, now)
+                                else -> SettingsScreen(vm) { diagnostics = true }
                             }
                         }
                     }
                 }
+                if (hasTrack) MiniPlayer(now, track?.uri, vm, onOpen = { playerOpen = true }) { playerOpen = true; queueOpen = true }
+                BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
             }
-            if (now.title != null) MiniPlayer(now, vm, onOpen = { playerOpen = true })
+            AnimatedVisibility(showPlayer, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                PlayerScreen(vm, now, track, onClose = { playerOpen = false }, onOpenQueue = { queueOpen = true }, onLightIcons = { playerLight = it })
+            }
+            AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                QueueScreen(vm, now) { queueOpen = false }
+            }
+            AddToPlaylistDialog(vm)
+        }
+    }
+}
+
+@Composable
+private fun StatusIcons(light: Boolean) {
+    val activity = LocalActivity.current
+    val view = LocalView.current
+    LaunchedEffect(light) { activity?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !light } }
+}
+
+/** Impede que toques em áreas vazias de uma tela sobreposta cheguem à tela de baixo. */
+internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+
+@Composable
+private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).navigationBarsPadding().padding(horizontal = Spacing.xs).selectableGroup()) {
+        destinations.forEachIndexed { i, d ->
+            val on = i == selected
+            val color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }).heightIn(min = 60.dp).padding(vertical = Spacing.s),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            ) {
+                Icon(painterResource(if (on) d.iconSelected else d.icon), null, tint = color)
+                Text(stringResource(d.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = color)
+            }
+        }
+    }
+}
+
+/** Toque ou deslizar para cima abre o player; deslizar para os lados troca a faixa. */
+@Composable
+private fun MiniPlayer(now: NowPlaying, artUri: String?, vm: LibraryViewModel, onOpen: () -> Unit, onOpenQueue: () -> Unit) {
+    val content = MaterialTheme.colorScheme.onSurface
+    Box(
+        Modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.surface)
+            .pointerInput(Unit) {
+                var x = 0f
+                var y = 0f
+                detectDragGestures(
+                    onDragStart = { x = 0f; y = 0f },
+                    onDrag = { change, amount -> change.consume(); x += amount.x; y += amount.y },
+                    onDragEnd = {
+                        val min = 48.dp.toPx()
+                        if (abs(x) > abs(y)) { if (x < -min) vm.next() else if (x > min) vm.previous() } else if (y < -min) onOpen()
+                    },
+                )
+            }
+            .clickable(onClickLabel = stringResource(R.string.cd_open_player), onClick = onOpen),
+    ) {
+        Row(Modifier.fillMaxSize().padding(start = ScreenEdge, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            TrackArt(artUri, 44.dp, shape = MaterialTheme.shapes.extraSmall)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(now.title.orEmpty(), style = MaterialTheme.typography.titleSmall, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val artist = now.artist
+                if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PlayPauseButton(now.isPlaying, vm::togglePlayPause, 48, Color.Transparent, content)
+            SmallIconButton(ArcticIcons.Next, stringResource(R.string.cd_next), { if (now.hasNext) vm.next() }, tint = content)
+            SmallIconButton(ArcticIcons.Queue, stringResource(R.string.queue_title), onOpenQueue, tint = content)
+        }
+        if (now.durationMs > 0) {
+            Box(Modifier.fillMaxWidth((now.positionMs.toFloat() / now.durationMs).coerceIn(0f, 1f)).height(2.dp).background(content))
         }
     }
 }
@@ -121,176 +218,12 @@ fun AppScreen(vm: LibraryViewModel) {
 @Composable
 private fun PermissionGate(vm: LibraryViewModel) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), vm::onPermissionResult)
-    Column(Modifier.fillMaxSize().padding(Spacing.l), verticalArrangement = Arrangement.Center) {
-        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(Spacing.s))
-        Text(stringResource(R.string.permission_denied), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(Spacing.l))
-        Button(onClick = { launcher.launch(AudioPermission.required()) }) { Text(stringResource(R.string.permission_request)) }
-    }
-}
-
-@Composable
-private fun SongsTab(vm: LibraryViewModel, now: NowPlaying) {
-    val tracks by vm.tracks.collectAsStateWithLifecycle()
-    val indexing by vm.indexing.collectAsStateWithLifecycle()
-    Column {
-        if (indexing) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            Text(pluralStringResource(R.plurals.track_count, tracks.size, tracks.size), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton(onClick = vm::refreshLibrary, enabled = !indexing) { Text(stringResource(R.string.action_refresh)) }
-            TextButton(onClick = { vm.shuffleAll(tracks) }, enabled = tracks.isNotEmpty()) { Text(stringResource(R.string.action_shuffle_all)) }
-        }
-        if (tracks.isEmpty() && !indexing) EmptyState(R.string.library_empty)
-        TrackList(tracks, now, onPlay = { i -> vm.play(tracks, i) })
-    }
-}
-
-@Composable
-private fun AlbumsTab(vm: LibraryViewModel) {
-    val albums by vm.albums.collectAsStateWithLifecycle()
-    if (albums.isEmpty()) EmptyState(R.string.library_empty)
-    LazyColumn(contentPadding = PaddingValues(vertical = Spacing.s)) {
-        items(albums, key = { it.key }) { a ->
-            ListRow(a.artUri, a.name, listOfNotNull(a.artist, pluralStringResource(R.plurals.track_count, a.trackCount, a.trackCount)).joinToString(" · "), false) { vm.openAlbum(a) }
-        }
-    }
-}
-
-@Composable
-private fun ArtistsTab(vm: LibraryViewModel) {
-    val artists by vm.artists.collectAsStateWithLifecycle()
-    if (artists.isEmpty()) EmptyState(R.string.library_empty)
-    LazyColumn(contentPadding = PaddingValues(vertical = Spacing.s)) {
-        items(artists, key = { it.key }) { a ->
-            ListRow(a.artUri, a.name, pluralStringResource(R.plurals.track_count, a.trackCount, a.trackCount), false) { vm.openArtist(a) }
-        }
-    }
-}
-
-@Composable
-private fun SearchTab(vm: LibraryViewModel, now: NowPlaying) {
-    val query by vm.query.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
-    Column {
-        OutlinedTextField(
-            value = query, onValueChange = vm::search, singleLine = true,
-            leadingIcon = { Icon(painterResource(ArcticIcons.Search), null) },
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            modifier = Modifier.fillMaxWidth().padding(Spacing.m),
-        )
-        if (query.isNotBlank() && results.isEmpty()) EmptyState(R.string.search_empty)
-        TrackList(results, now, onPlay = { i -> vm.play(results, i) })
-    }
-}
-
-@Composable
-private fun DetailList(d: Detail, now: NowPlaying, vm: LibraryViewModel) {
-    Column {
-        Row(Modifier.fillMaxWidth().padding(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::closeDetail) { Icon(painterResource(ArcticIcons.Back), stringResource(R.string.cd_back)) }
-            Column(Modifier.weight(1f)) {
-                Text(d.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                d.subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
-            }
-            TextButton(onClick = { vm.shuffleAll(d.tracks) }) { Text(stringResource(R.string.action_shuffle_all)) }
-        }
-        TrackList(d.tracks, now, onPlay = { i -> vm.play(d.tracks, i) })
-    }
-}
-
-@Composable
-private fun TrackList(tracks: List<Track>, now: NowPlaying, onPlay: (Int) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(bottom = Spacing.s)) {
-        itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
-            ListRow(t.uri, t.title, listOfNotNull(t.artist, t.album).joinToString(" · "), now.trackId == t.id) { onPlay(i) }
-        }
-    }
-}
-
-@Composable
-private fun ListRow(artUri: String?, title: String, subtitle: String, highlighted: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(Spacing.l),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
     ) {
-        TrackArt(artUri, 48.dp)
-        Column(Modifier.weight(1f).padding(start = Spacing.m)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.welcome_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PillButton(stringResource(R.string.permission_request), { launcher.launch(AudioPermission.required()) }, Modifier.fillMaxWidth(), primary = true)
     }
-}
-
-@Composable
-private fun EmptyState(text: Int) {
-    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(Spacing.l))
-}
-
-@Composable
-private fun MiniPlayer(now: NowPlaying, vm: LibraryViewModel, onOpen: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
-        Column {
-            if (now.durationMs > 0) LinearProgressIndicator(progress = { now.positionMs.toFloat() / now.durationMs }, modifier = Modifier.fillMaxWidth().height(2.dp))
-            Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = Spacing.m, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(now.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(now.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                ControlIconButton(painterResource(if (now.isPlaying) ArcticIcons.Pause else ArcticIcons.Play),
-                    stringResource(if (now.isPlaying) R.string.cd_pause else R.string.cd_play), vm::togglePlayPause)
-                ControlIconButton(painterResource(ArcticIcons.Next), stringResource(R.string.cd_next), vm::next, enabled = now.hasNext)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FullPlayer(now: NowPlaying, vm: LibraryViewModel, onClose: () -> Unit) {
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
-    val tracks by vm.tracks.collectAsStateWithLifecycle()
-    val artUri = tracks.firstOrNull { it.id == now.trackId }?.uri
-    Column(Modifier.fillMaxSize().padding(Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth()) {
-            IconButton(onClick = onClose) { Icon(painterResource(ArcticIcons.ExpandMore), stringResource(R.string.cd_close_player)) }
-        }
-        Spacer(Modifier.height(Spacing.m))
-        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) { TrackArt(artUri, 300.dp) }
-        Spacer(Modifier.height(Spacing.l))
-        Text(now.title.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(now.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Spacer(Modifier.height(Spacing.m))
-        val duration = now.durationMs.coerceAtLeast(1)
-        Slider(
-            value = if (dragging) dragValue else now.positionMs.toFloat() / duration,
-            onValueChange = { dragging = true; dragValue = it },
-            onValueChangeFinished = { vm.seekTo((dragValue * duration).toLong()); dragging = false },
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(formatTime(if (dragging) (dragValue * duration).toLong() else now.positionMs), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-            Text(formatTime(now.durationMs), style = MaterialTheme.typography.labelMedium)
-        }
-        Spacer(Modifier.height(Spacing.m))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            ControlIconButton(painterResource(ArcticIcons.Shuffle), stringResource(R.string.cd_shuffle), vm::toggleShuffle, active = now.shuffle)
-            ControlIconButton(painterResource(ArcticIcons.Previous), stringResource(R.string.cd_previous), vm::previous)
-            PrimaryPlayButton(painterResource(if (now.isPlaying) ArcticIcons.Pause else ArcticIcons.Play),
-                stringResource(if (now.isPlaying) R.string.cd_pause else R.string.cd_play), vm::togglePlayPause)
-            ControlIconButton(painterResource(ArcticIcons.Next), stringResource(R.string.cd_next), vm::next, enabled = now.hasNext)
-            ControlIconButton(
-                painterResource(if (now.repeatMode == RepeatMode.ONE) ArcticIcons.RepeatOne else ArcticIcons.Repeat),
-                stringResource(R.string.cd_repeat), vm::cycleRepeat, active = now.repeatMode != RepeatMode.OFF,
-            )
-        }
-    }
-}
-
-private fun formatTime(ms: Long): String {
-    val s = (ms / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(s / 60, s % 60)
 }

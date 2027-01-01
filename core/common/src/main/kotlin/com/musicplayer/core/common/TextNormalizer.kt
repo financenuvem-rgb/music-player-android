@@ -21,6 +21,13 @@ object TextNormalizer {
             .trim()
     }
 
+    /** Todas as palavras de [normalizedQuery] são prefixo de alguma palavra de [text] (mesma regra da busca de faixas). */
+    fun matchesPrefixes(normalizedQuery: String, text: String?): Boolean {
+        if (normalizedQuery.isEmpty()) return false
+        val words = normalize(text).split(' ')
+        return normalizedQuery.split(' ').all { q -> words.any { it.startsWith(q) } }
+    }
+
     /** Chave de agrupamento estável (álbum/artista/gênero). */
     fun key(vararg parts: String?): String = parts.joinToString("|") { normalize(it) }
 }

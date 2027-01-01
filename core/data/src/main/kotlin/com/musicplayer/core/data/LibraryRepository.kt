@@ -3,11 +3,13 @@ package com.musicplayer.core.data
 import android.util.Log
 import com.musicplayer.core.common.FtsQuery
 import com.musicplayer.core.common.PROBE_LOG_TAG
+import com.musicplayer.core.common.TextNormalizer
 import com.musicplayer.core.database.dao.LibraryDao
 import com.musicplayer.core.database.dao.LibrarySnapshot
 import com.musicplayer.core.database.entity.ExcludedFolderEntity
 import com.musicplayer.core.datastore.PreferencesRepository
 import com.musicplayer.core.mediastore.AudioSource
+import com.musicplayer.core.mediastore.MusicFilter
 import com.musicplayer.core.model.Track
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,6 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import com.musicplayer.core.model.AlbumSummary
 import com.musicplayer.core.model.ArtistSummary
+import com.musicplayer.core.model.GroupSummary
+import com.musicplayer.core.database.dao.AlbumRow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -40,17 +44,39 @@ class LibraryRepository @Inject constructor(
 
     val tracks: Flow<List<Track>> = dao.observeAllTracks().map { list -> list.map { it.asModel() } }
 
-    val albums: Flow<List<AlbumSummary>> = dao.observeAlbumRows().map { rows ->
-        rows.map { r -> AlbumSummary(r.album.key, r.album.name, r.album.artist, r.album.trackCount, r.album.year, r.artUri) }
+    val albums: Flow<List<AlbumSummary>> = dao.observeAlbumRows().map { it.asSummaries().alphabetical(AlbumSummary::name) }
+
+    fun recentlyAddedAlbums(limit: Int): Flow<List<AlbumSummary>> = dao.observeRecentlyAddedAlbums(limit).map { it.asSummaries() }
+
+    fun recentlyPlayed(limit: Int): Flow<List<Track>> = dao.observeRecentlyPlayed(limit).map { list -> list.map { it.asModel() } }
+
+    fun mostPlayed(limit: Int): Flow<List<Track>> = dao.observeMostPlayed(limit).map { list -> list.map { it.asModel() } }
+
+    val genres: Flow<List<GroupSummary>> = dao.observeGenres().map { list -> list.map { GroupSummary(it.key, it.name, it.trackCount) }.alphabetical(GroupSummary::name) }
+
+    val folders: Flow<List<GroupSummary>> = dao.observeFolders().map { list ->
+        list.map { GroupSummary(it.relativePath, it.relativePath.trim('/').substringAfterLast('/').ifEmpty { "/" }, it.trackCount, it.volume) }
+            .alphabetical(GroupSummary::name)
     }
 
+    /** O NOCASE do SQLite só conhece ASCII: "Água" iria para o fim da lista. */
+    private fun <T> List<T>.alphabetical(name: (T) -> String): List<T> = map { TextNormalizer.key(name(it)) to it }.sortedBy { it.first }.map { it.second }
+
+    private fun List<AlbumRow>.asSummaries() =
+        map { r -> AlbumSummary(r.album.key, r.album.name, r.album.artist, r.album.trackCount, r.album.year, r.artUri) }
+
     val artists: Flow<List<ArtistSummary>> = dao.observeArtistRows().map { rows ->
-        rows.map { r -> ArtistSummary(r.artist.key, r.artist.name, r.artist.trackCount, r.artUri) }
+        rows.map { r -> ArtistSummary(r.artist.key, r.artist.name, r.artist.trackCount, r.artUri) }.alphabetical(ArtistSummary::name)
     }
 
     suspend fun albumTracks(key: String): List<Track> = dao.tracksByAlbum(key).map { it.asModel() }
+        .sortedWith(compareBy<Track>({ it.discNo ?: 0 }, { it.trackNo ?: 0 }).thenBy { TextNormalizer.key(it.title) })
 
     suspend fun artistTracks(key: String): List<Track> = dao.tracksByArtist(key).map { it.asModel() }
+
+    suspend fun genreTracks(key: String): List<Track> = dao.tracksByGenre(key).map { it.asModel() }.alphabetical(Track::title)
+
+    suspend fun folderTracks(volume: String, relativePath: String): List<Track> = dao.tracksByFolder(volume, relativePath).map { it.asModel() }
 
     /** Sinal de mudança do MediaStore (ContentObserver) para reindexar com o app aberto. */
     fun mediaChanges(): Flow<Unit> = source.changes()
@@ -62,7 +88,8 @@ class LibraryRepository @Inject constructor(
     suspend fun index(force: Boolean = false): IndexResult = mutex.withLock {
         val prefs = preferences.current()
         val generation = source.generation()
-        val version = source.version()
+        // As regras de filtro entram na versão: ao mudarem, o índice é refeito mesmo sem arquivo novo.
+        val version = "${source.version()}|regras${MusicFilter.RULES_VERSION}"
         if (!force && generation != null && generation == prefs.lastIndexedGeneration && version == prefs.lastIndexedVersion) {
             return IndexResult(dao.trackCount(), 0, 0, 0, 0, 0, skipped = true)
         }
