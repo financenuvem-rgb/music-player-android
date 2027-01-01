@@ -97,6 +97,14 @@ class PlaybackConnection @Inject constructor(
         if (c.mediaItemCount == 0) play(listOf(track)) else c.addMediaItem(item(track))
     }
 
+    /** Pedido por voz feito no celular: o serviço resolve o texto, como no carro. */
+    fun playFromSearch(query: String) {
+        val c = controller ?: return
+        c.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(query).build()).build())
+        c.prepare()
+        c.play()
+    }
+
     fun playQueueIndex(index: Int) {
         val c = controller ?: return
         if (index !in 0 until c.mediaItemCount) return

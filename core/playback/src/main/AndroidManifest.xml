@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -7,7 +8,7 @@
     <application>
         <!--
             Fonte única da verdade da reprodução (seção 25). Exportado para que controladores externos
-            (notificação, Bluetooth, e futuramente Android Auto) se conectem; o acesso é validado em
+            (notificação, Bluetooth, Android Auto) se conectem; o acesso é validado em
             PlaybackService.onConnect/onGetLibraryRoot.
         -->
         <service
@@ -19,5 +20,15 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!--
+            Capas para a central, a notificação e o Bluetooth, que carregam a imagem em outro processo.
+            Só leitura, e só a capa embutida em músicas do MediaStore.
+        -->
+        <provider
+            android:name="com.musicplayer.core.playback.CoverProvider"
+            android:authorities="${applicationId}.covers"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
     </application>
 </manifest>

@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "com.musicplayer.app"
-        versionCode = 10
-        versionName = "0.4.0-f2"
+        versionCode = 20
+        versionName = "0.5.0-f4"
         testInstrumentationRunner = "com.musicplayer.app.HiltTestRunner"
     }
 
