@@ -75,11 +75,12 @@ private class Destination(val label: Int, val icon: Int, val iconSelected: Int)
 private val destinations = listOf(
     Destination(R.string.tab_home, ArcticIcons.Home, ArcticIcons.HomeFilled),
     Destination(R.string.tab_library, ArcticIcons.Library, ArcticIcons.LibraryFilled),
+    Destination(R.string.tab_playlists, ArcticIcons.Queue, ArcticIcons.Queue),
     Destination(R.string.tab_search, ArcticIcons.Search, ArcticIcons.Search),
     Destination(R.string.tab_settings, ArcticIcons.Settings, ArcticIcons.SettingsFilled),
 )
 
-/** Estrutura do app (seção 6): quatro abas, mini-player fixo acima delas, player e fila por cima de tudo. */
+/** Estrutura do app (seção 6): cinco abas, mini-player fixo acima delas, player e fila por cima de tudo. */
 @Composable
 fun AppScreen(vm: LibraryViewModel) {
     val permission by vm.permissionGranted.collectAsStateWithLifecycle()
@@ -136,7 +137,8 @@ fun AppScreen(vm: LibraryViewModel) {
                             when (tab) {
                                 0 -> HomeScreen(vm, now, track?.uri) { playerOpen = true }
                                 1 -> LibraryScreen(vm, now)
-                                2 -> SearchScreen(vm, now)
+                                2 -> PlaylistsScreen(vm)
+                                3 -> SearchScreen(vm, now)
                                 else -> SettingsScreen(vm) { diagnostics = true }
                             }
                         }
@@ -179,7 +181,7 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 Box(
-                    Modifier.size(width = 60.dp, height = 32.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent),
+                    Modifier.size(width = 56.dp, height = 32.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(if (on) d.iconSelected else d.icon), null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)

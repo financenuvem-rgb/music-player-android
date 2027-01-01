@@ -134,7 +134,6 @@ class ScreensTest {
     }
 
     @Test fun playlist_create_pick_reopen_play() {
-        click("Biblioteca")
         click("Listas")
         waitText("Favoritos")
         click("Nova lista")

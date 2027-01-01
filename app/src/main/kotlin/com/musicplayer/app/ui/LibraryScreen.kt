@@ -66,7 +66,7 @@ import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.playback.NowPlaying
 import kotlinx.coroutines.launch
 
-private val libraryTabs = listOf(R.string.tab_songs, R.string.tab_playlists, R.string.tab_albums, R.string.tab_artists, R.string.tab_genres, R.string.tab_folders)
+private val libraryTabs = listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists, R.string.tab_genres, R.string.tab_folders)
 
 @Composable
 fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying) {
@@ -78,10 +78,9 @@ fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying) {
         if (indexing) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (tab) {
             0 -> SongsTab(vm, now, indexing)
-            1 -> PlaylistsTab(vm)
-            2 -> AlbumsTab(vm, indexing)
-            3 -> ArtistsTab(vm, indexing)
-            4 -> {
+            1 -> AlbumsTab(vm, indexing)
+            2 -> ArtistsTab(vm, indexing)
+            3 -> {
                 val genres by vm.genres.collectAsStateWithLifecycle()
                 GroupsTab(genres, ArcticIcons.MusicNote, stringResource(R.string.genres_empty)) { vm.openGenre(it) }
             }
