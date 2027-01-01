@@ -190,7 +190,8 @@ class ScreensTest {
         waitText("Tocar")
         shot("novas")
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(titles[3]))
-        compose.onNodeWithContentDescription("Voltar").performClick()
+        // O botão Voltar rolou com o cabeçalho; vale o voltar do sistema.
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         click("Pastas")
         waitText("MPF1Test")
         click("Início")
