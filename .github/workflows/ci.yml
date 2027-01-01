@@ -168,20 +168,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           # A captura das telas precisa do emulador ligado, por isso fica na mesma linha do teste.
-          script: adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue; R=$?; adb pull /data/local/tmp/mp-telas telas || true; [ $R -eq 0 ] || (grep -rh -A60 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
-      - name: Capturas da letra
-        if: always() && matrix.api == 35
-        run: |
-          pip install -q --break-system-packages pillow
-          python3 - <<'PY'
-          import base64, glob, io
-          from PIL import Image
-          shots = [Image.open(f).convert('RGB').resize((330, 733)) for f in sorted(glob.glob('telas/35-letra*.png') + glob.glob('telas/35-player.png'))]
-          sheet = Image.new('RGB', (340 * max(len(shots), 1), 733))
-          for i, s in enumerate(shots): sheet.paste(s, (340 * i, 0))
-          out = io.BytesIO(); sheet.save(out, 'JPEG', quality=70)
-          print('CAPTURAS:' + base64.b64encode(out.getvalue()).decode())
-          PY
+          script: adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; ./gradlew :core:database:connectedDebugAndroidTest :app:connectedPlayDebugAndroidTest --continue; R=$?; adb pull /data/local/tmp/mp-telas telas || true; [ $R -eq 0 ] || (grep -rh -A12 '<failure' --include='*.xml' app/build/outputs/androidTest-results core/database/build/outputs/androidTest-results | head -150; exit 1)
       - name: Relatórios
         if: always()
         uses: actions/upload-artifact@v4

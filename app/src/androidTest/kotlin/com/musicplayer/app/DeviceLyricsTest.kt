@@ -10,8 +10,6 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.musicplayer.core.data.DeviceLyrics
 import com.musicplayer.core.data.LibraryRepository
-import com.musicplayer.core.data.OnlineLyrics
-import com.musicplayer.core.data.OnlineResult
 import com.musicplayer.core.model.Lyrics
 import com.musicplayer.core.model.Track
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -40,7 +38,6 @@ class DeviceLyricsTest {
 
     @Inject lateinit var library: LibraryRepository
     @Inject lateinit var device: DeviceLyrics
-    @Inject lateinit var online: OnlineLyrics
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -99,13 +96,6 @@ class DeviceLyricsTest {
             shell("content query --uri content://media/external/file --projection _display_name:relative_path:mime_type:media_type:is_pending:owner_package_name:volume_name")
                 .lines().filter { "letra" in it }.joinToString("\n")
         assertWithMessage(state).that(found).isEqualTo(Lyrics.parse("[00:01.00]Olá\n[00:02.00]mar"))
-    }
-
-    /** Temporário: um pedido real ao serviço, para conferir a conexão. */
-    @Test fun temp_realService() = runBlocking {
-        val r = online.find("Queen - Bohemian Rhapsody (Official Video)", null, 354_000)
-        assertThat(r).isInstanceOf(OnlineResult.Found::class.java)
-        assertThat((r as OnlineResult.Found).lyrics.synced).isTrue()
     }
 
     private companion object {

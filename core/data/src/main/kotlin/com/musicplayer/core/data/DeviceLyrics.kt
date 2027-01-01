@@ -20,6 +20,7 @@ import com.musicplayer.core.model.LyricsBytes
 import com.musicplayer.core.model.Track
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -64,14 +65,20 @@ class DeviceLyrics @Inject constructor(
 
     private fun sidecar(track: Track): Lyrics? {
         val name = track.fileName.substringBeforeLast('.')
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            val path = context.contentResolver.query(Uri.parse(track.uri), arrayOf(MediaStore.Audio.Media.DATA), null, null, null)
-                ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: return null
-            val folder = File(path).parentFile
-            return listOf("lrc", "LRC").map { File(folder, "$name.$it") }.firstOrNull { it.canRead() }?.inputStream()?.use(::parse)
+        // O Android trata .lrc como legenda, que a permissão de áudio já deixa ler. Pelo caminho aparece até o arquivo
+        // recém-copiado, que o índice do sistema ainda esconde.
+        @Suppress("DEPRECATION")
+        val path = context.contentResolver.query(Uri.parse(track.uri), arrayOf(MediaStore.Audio.Media.DATA), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        val folder = path?.let { File(it).parentFile }
+        for (extension in listOf("lrc", "LRC")) {
+            try {
+                File(folder, "$name.$extension").inputStream().use(::parse)?.let { return it }
+            } catch (_: IOException) {
+                // Não existe ou este Android não lê pelo caminho.
+            }
         }
-        // O Android trata .lrc como legenda, que a permissão de áudio já deixa ler a partir do 11.
+        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.Q) return null
         val files = MediaStore.Files.getContentUri(track.volume)
         val id = context.contentResolver.query(
             files, arrayOf(MediaStore.Files.FileColumns._ID),
