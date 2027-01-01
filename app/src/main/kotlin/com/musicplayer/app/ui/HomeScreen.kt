@@ -102,8 +102,8 @@ private fun Shelf(title: String, albums: List<AlbumSummary>, onOpen: (AlbumSumma
             items(albums, key = { it.key }) { a ->
                 Column(Modifier.width(140.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(a) }) {
                     TrackArt(a.artUri, 140.dp, shape = MaterialTheme.shapes.medium)
-                    Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.s))
-                    Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.s))
+                    Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, bottom = Spacing.s))
                 }
             }
         }

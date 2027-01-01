@@ -108,6 +108,7 @@ fun AppScreen(vm: LibraryViewModel) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     val d = detail
                     when {
+                        d?.playlistId != null -> PlaylistScreen(d.playlistId, now, vm, covered = showPlayer)
                         d != null -> DetailScreen(d, now, vm)
                         diagnostics -> {
                             val dvm: DiagnosticsViewModel = hiltViewModel()
@@ -133,6 +134,7 @@ fun AppScreen(vm: LibraryViewModel) {
             AnimatedVisibility(showQueue, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 QueueScreen(vm, now) { queueOpen = false }
             }
+            AddToPlaylistDialog(vm)
         }
     }
 }

@@ -37,6 +37,7 @@ object MediaStoreMapper {
         val duration = row.durationMs ?: return null
         val (volume, relative) = location(row)
         val fileName = row.displayName ?: row.dataPath?.substringAfterLast('/') ?: return null
+        if (!MusicFilter.isMusic(relative, fileName)) return null
         val (disc, trackNo) = splitTrackNumber(row.track, row.discNumber)
         return Track(
             id = 0,

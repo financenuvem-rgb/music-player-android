@@ -73,6 +73,7 @@
     <string name="tab_artists">Artistas</string>
     <string name="tab_genres">Gêneros</string>
     <string name="tab_folders">Pastas</string>
+    <string name="tab_playlists">Listas</string>
     <string name="tab_diagnostics">Diagnóstico</string>
 
     <string name="home_continue">Continuar ouvindo</string>
@@ -96,6 +97,7 @@
     <string name="action_shuffle_all">Aleatório</string>
     <string name="action_play_next">Tocar a seguir</string>
     <string name="action_add_to_queue">Adicionar à fila</string>
+    <string name="action_add_to_playlist">Adicionar à lista</string>
     <string name="action_go_to_album">Ir para o álbum</string>
     <string name="action_go_to_artist">Ir para o artista</string>
     <string name="action_close">Fechar</string>
@@ -105,9 +107,36 @@
     <string name="queue_empty">Nada na sequência.</string>
     <string name="queue_shuffle_hint">Ordem aleatória ligada: desligue para reordenar.</string>
     <string name="queue_clear">Limpar próximas</string>
+    <string name="queue_save">Salvar como lista</string>
     <string name="queue_remove">Remover da fila</string>
     <string name="queue_move_up">Mover para cima</string>
     <string name="queue_move_down">Mover para baixo</string>
+
+    <string name="playlist_favorites">Favoritos</string>
+    <string name="playlist_new">Nova lista</string>
+    <string name="playlist_name">Nome da lista</string>
+    <string name="playlist_name_taken">Já existe uma lista com esse nome.</string>
+    <string name="playlist_create">Criar</string>
+    <string name="playlist_rename">Renomear</string>
+    <string name="playlist_save">Salvar</string>
+    <string name="playlist_delete">Apagar lista</string>
+    <string name="playlist_delete_question">Apagar a lista %1$s?</string>
+    <string name="playlist_delete_hint">As músicas continuam no aparelho.</string>
+    <string name="playlist_cancel">Cancelar</string>
+    <string name="playlist_remove">Remover da lista</string>
+    <string name="playlist_empty">Esta lista está vazia.</string>
+    <string name="favorites_empty">Toque no coração do player para guardar músicas aqui.</string>
+    <string name="playlist_add_songs">Adicionar músicas</string>
+    <string name="playlist_added">Adicionado a %1$s</string>
+    <string name="playlist_already">Já está em %1$s</string>
+    <plurals name="playlist_add_selected">
+        <item quantity="one">Adicionar %d música</item>
+        <item quantity="other">Adicionar %d músicas</item>
+    </plurals>
+    <plurals name="playlist_count">
+        <item quantity="one">%d lista</item>
+        <item quantity="other">%d listas</item>
+    </plurals>
 
     <string name="timer_title">Timer</string>
     <string name="timer_dialog_title">Parar a música em</string>

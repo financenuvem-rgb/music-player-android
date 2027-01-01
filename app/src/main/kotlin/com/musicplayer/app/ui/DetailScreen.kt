@@ -72,9 +72,10 @@ fun DetailScreen(d: Detail, now: NowPlaying, vm: LibraryViewModel) {
                     if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60) else stringResource(R.string.duration_minutes, minutes.coerceAtLeast(1)),
                 )
                 Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                     PillButton(stringResource(R.string.cd_play), { if (d.tracks.isNotEmpty()) vm.play(d.tracks, 0) }, Modifier.weight(1f), ArcticIcons.Play, primary = true)
                     PillButton(stringResource(R.string.action_shuffle_all), { vm.shuffleAll(d.tracks) }, Modifier.weight(1f), ArcticIcons.Shuffle)
+                    SmallIconButton(ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), { vm.askPlaylist(d.tracks) }, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }

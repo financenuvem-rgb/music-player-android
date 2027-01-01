@@ -5,9 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Build
 import android.util.LruCache
-import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -77,9 +75,8 @@ private object CoverLoader {
     }
 
     private fun read(context: Context, uri: Uri, size: Int): Bitmap? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            return context.contentResolver.loadThumbnail(uri, Size(size, size), null)
-        }
+        // Só a capa gravada dentro do arquivo. O loadThumbnail do Android pega qualquer foto da mesma
+        // pasta quando a música não tem capa, e assim imagens do WhatsApp apareciam como capa.
         val retriever = MediaMetadataRetriever()
         val bytes = try {
             retriever.setDataSource(context, uri)

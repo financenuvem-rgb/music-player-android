@@ -5,6 +5,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import com.musicplayer.core.database.dao.LibrarySnapshot
+import com.musicplayer.core.database.dao.NewEntry
+import com.musicplayer.core.database.dao.UserDataDao
 import com.musicplayer.core.database.entity.AlbumEntity
 import com.musicplayer.core.database.entity.TrackEntity
 import com.musicplayer.core.database.entity.TrackFtsEntity
@@ -54,6 +56,37 @@ class UserDataDaoTest {
         assertThat(dao.toggleFavorite(1, ref, 3)).isFalse()
         assertThat(dao.observeIsFavorite(1).first()).isFalse()
         assertThat(dao.observeIsFavorite(2).first()).isTrue()
+    }
+
+    @Test fun playlist_create_add_move_remove_delete() = runTest {
+        seed()
+        val dao = db.userDataDao()
+        dao.ensureFavorites(1)
+        val id = dao.createPlaylist("Viagem", 1)
+        suspend fun order() = dao.observePlaylistTracks(id).first().map { it.track.id }
+        suspend fun entry(track: Long) = dao.observePlaylistTracks(id).first().single { it.track.id == track }.entryId
+
+        assertThat(dao.addToPlaylist(id, listOf(1L, 2L, 3L, 2L).map { NewEntry(it, ref) }, 2)).isEqualTo(3)
+        assertThat(dao.addToPlaylist(id, listOf(NewEntry(3, ref), NewEntry(4, ref)), 3)).isEqualTo(1)
+        assertThat(order()).containsExactly(1L, 2L, 3L, 4L).inOrder()
+
+        dao.moveEntry(id, entry(1), entry(3), 4)
+        assertThat(order()).containsExactly(2L, 3L, 1L, 4L).inOrder()
+        dao.moveEntry(id, entry(4), entry(2), 5)
+        assertThat(order()).containsExactly(4L, 2L, 3L, 1L).inOrder()
+        dao.removeEntry(entry(2))
+        seed()
+        assertThat(order()).containsExactly(4L, 3L, 1L).inOrder()
+
+        dao.renamePlaylist(id, "Estrada", 6)
+        val rows = dao.observePlaylists().first()
+        assertThat(rows.single { it.id == id }.run { Triple(name, trackCount, artUri) }).isEqualTo(Triple("Estrada", 3, "content://t/4"))
+
+        // Favoritos não se apaga nem se renomeia.
+        val favorites = rows.single { it.type == UserDataDao.SYSTEM }.id
+        dao.deletePlaylist(favorites); dao.renamePlaylist(favorites, "X", 7); dao.deletePlaylist(id)
+        assertThat(dao.observePlaylists().first().map { it.name }).containsExactly(UserDataDao.FAVORITES)
+        assertThat(dao.observePlaylistTracks(id).first()).isEmpty()
     }
 
     @Test fun recentAlbums_followPlaysAndDateAdded() = runTest {

@@ -66,7 +66,7 @@ import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.playback.NowPlaying
 import kotlinx.coroutines.launch
 
-private val libraryTabs = listOf(R.string.tab_songs, R.string.tab_albums, R.string.tab_artists, R.string.tab_genres, R.string.tab_folders)
+private val libraryTabs = listOf(R.string.tab_songs, R.string.tab_playlists, R.string.tab_albums, R.string.tab_artists, R.string.tab_genres, R.string.tab_folders)
 
 @Composable
 fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying) {
@@ -78,9 +78,10 @@ fun LibraryScreen(vm: LibraryViewModel, now: NowPlaying) {
         if (indexing) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (tab) {
             0 -> SongsTab(vm, now, indexing)
-            1 -> AlbumsTab(vm, indexing)
-            2 -> ArtistsTab(vm, indexing)
-            3 -> {
+            1 -> PlaylistsTab(vm)
+            2 -> AlbumsTab(vm, indexing)
+            3 -> ArtistsTab(vm, indexing)
+            4 -> {
                 val genres by vm.genres.collectAsStateWithLifecycle()
                 GroupsTab(genres, ArcticIcons.MusicNote, stringResource(R.string.genres_empty)) { vm.openGenre(it) }
             }
@@ -118,7 +119,7 @@ private fun LibraryTabs(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun ListHeader(text: String, actions: @Composable () -> Unit = {}) {
+internal fun ListHeader(text: String, actions: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = ScreenEdge, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
         actions()
@@ -235,8 +236,8 @@ private fun AlbumsTab(vm: LibraryViewModel, indexing: Boolean) {
         items(albums, key = { it.key }) { a ->
             Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { vm.openAlbum(a) }) {
                 CoverBox(a.artUri, 168.dp, Modifier.fillMaxWidth().aspectRatio(1f), MaterialTheme.shapes.medium)
-                Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.s))
-                Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.s))
+                Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, bottom = Spacing.s))
             }
         }
     }

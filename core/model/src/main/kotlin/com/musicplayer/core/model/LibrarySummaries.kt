@@ -25,4 +25,10 @@ data class GroupSummary(
     val volume: String? = null,
 )
 
+/** Lista de reprodução. Favoritos é a lista do sistema ligada ao coração: não se renomeia nem se apaga. */
+data class PlaylistSummary(val id: Long, val name: String, val isFavorites: Boolean, val trackCount: Int, val artUri: String?)
+
+/** Faixa dentro de uma lista; [entryId] identifica a posição, não a música. */
+data class PlaylistTrack(val entryId: Long, val track: Track)
+
 enum class RepeatMode { OFF, ALL, ONE }

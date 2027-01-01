@@ -9,6 +9,7 @@ import com.musicplayer.core.database.dao.LibrarySnapshot
 import com.musicplayer.core.database.entity.ExcludedFolderEntity
 import com.musicplayer.core.datastore.PreferencesRepository
 import com.musicplayer.core.mediastore.AudioSource
+import com.musicplayer.core.mediastore.MusicFilter
 import com.musicplayer.core.model.Track
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -85,7 +86,8 @@ class LibraryRepository @Inject constructor(
     suspend fun index(force: Boolean = false): IndexResult = mutex.withLock {
         val prefs = preferences.current()
         val generation = source.generation()
-        val version = source.version()
+        // As regras de filtro entram na versão: ao mudarem, o índice é refeito mesmo sem arquivo novo.
+        val version = "${source.version()}|regras${MusicFilter.RULES_VERSION}"
         if (!force && generation != null && generation == prefs.lastIndexedGeneration && version == prefs.lastIndexedVersion) {
             return IndexResult(dao.trackCount(), 0, 0, 0, 0, 0, skipped = true)
         }

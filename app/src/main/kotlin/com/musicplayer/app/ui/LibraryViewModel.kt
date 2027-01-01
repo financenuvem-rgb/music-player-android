@@ -2,8 +2,10 @@ package com.musicplayer.app.ui
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.musicplayer.app.R
 import com.musicplayer.core.common.PROBE_LOG_TAG
 import com.musicplayer.core.common.TextNormalizer
 import com.musicplayer.core.data.LibraryRepository
@@ -15,6 +17,8 @@ import com.musicplayer.core.model.AlbumSummary
 import com.musicplayer.core.model.ArtistSummary
 import com.musicplayer.core.model.GroupSummary
 import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.PlaylistSummary
+import com.musicplayer.core.model.PlaylistTrack
 import com.musicplayer.core.model.SongSort
 import com.musicplayer.core.model.ThemeMode
 import com.musicplayer.core.model.Track
@@ -46,10 +50,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-enum class DetailKind { ALBUM, ARTIST, GENRE, FOLDER }
+enum class DetailKind { ALBUM, ARTIST, GENRE, FOLDER, PLAYLIST }
 
-/** Detalhe aberto: álbum, artista, gênero ou pasta com suas faixas. */
-data class Detail(val kind: DetailKind, val title: String, val subtitle: String?, val year: Int?, val artUri: String?, val tracks: List<Track>)
+/** Detalhe aberto: álbum, artista, gênero ou pasta com suas faixas. Em listas as faixas vêm ao vivo por [playlistId]. */
+data class Detail(val kind: DetailKind, val title: String, val subtitle: String?, val year: Int?, val artUri: String?, val tracks: List<Track>, val playlistId: Long? = null)
 
 data class SearchResults(
     val songs: List<Track> = emptyList(),
@@ -86,6 +90,11 @@ class LibraryViewModel @Inject constructor(
     val folders: StateFlow<List<GroupSummary>> = library.folders.state(emptyList())
     val recentlyPlayed: StateFlow<List<AlbumSummary>> = library.recentlyPlayedAlbums(SHELF_SIZE).state(emptyList())
     val recentlyAdded: StateFlow<List<AlbumSummary>> = library.recentlyAddedAlbums(SHELF_SIZE).state(emptyList())
+
+    val playlists: StateFlow<List<PlaylistSummary>> = userData.playlists.state(emptyList())
+    /** Músicas aguardando a escolha da lista; nulo com a janela fechada. */
+    private val _playlistTarget = MutableStateFlow<List<Track>?>(null)
+    val playlistTarget: StateFlow<List<Track>?> = _playlistTarget.asStateFlow()
 
     val nowPlaying: StateFlow<NowPlaying> = playback.state
     val upcoming: StateFlow<List<QueueEntry>> = playback.upcoming
@@ -129,6 +138,7 @@ class LibraryViewModel @Inject constructor(
         }
         viewModelScope.launch { library.mediaChanges().debounce(2_000).collect { if (_permission.value) index(false) } }
         if (_permission.value) index(false)
+        viewModelScope.launch { userData.ensureFavorites() }
     }
 
     fun onPermissionResult(granted: Boolean) {
@@ -179,6 +189,30 @@ class LibraryViewModel @Inject constructor(
         val name = t.albumArtist ?: t.artist ?: return
         push { Detail(DetailKind.ARTIST, name, null, null, t.uri, library.artistTracks(TextNormalizer.key(name))) }
     }
+
+    fun openPlaylist(id: Long) = push { Detail(DetailKind.PLAYLIST, "", null, null, null, emptyList(), id) }
+    fun playlistTracks(id: Long): Flow<List<PlaylistTrack>> = userData.playlistTracks(id)
+    fun askPlaylist(tracks: List<Track>) { if (tracks.isNotEmpty()) _playlistTarget.value = tracks }
+    fun dismissPlaylistTarget() { _playlistTarget.value = null }
+    fun createPlaylist(name: String) = editPlaylist { openPlaylist(userData.createPlaylist(name)) }
+
+    fun createPlaylistWith(name: String, tracks: List<Track>) = editPlaylist {
+        userData.addToPlaylist(userData.createPlaylist(name), tracks)
+        toast(R.string.playlist_added, name)
+    }
+
+    fun addToPlaylist(list: PlaylistSummary, label: String, tracks: List<Track>) = editPlaylist {
+        toast(if (userData.addToPlaylist(list.id, tracks) > 0) R.string.playlist_added else R.string.playlist_already, label)
+    }
+
+    fun addToPlaylist(id: Long, tracks: List<Track>) = editPlaylist { userData.addToPlaylist(id, tracks) }
+    fun renamePlaylist(id: Long, name: String) = editPlaylist { userData.renamePlaylist(id, name) }
+    fun deletePlaylist(id: Long) { closeDetail(); editPlaylist { userData.deletePlaylist(id) } }
+    fun removeFromPlaylist(entryId: Long) = editPlaylist { userData.removeEntry(entryId) }
+    fun moveInPlaylist(id: Long, entryId: Long, targetId: Long) = editPlaylist { userData.moveEntry(id, entryId, targetId) }
+
+    private fun editPlaylist(block: suspend () -> Unit) { viewModelScope.launch { block() } }
+    private fun toast(text: Int, arg: String) = Toast.makeText(context, context.getString(text, arg), Toast.LENGTH_SHORT).show()
 
     private fun push(load: suspend () -> Detail) {
         viewModelScope.launch {

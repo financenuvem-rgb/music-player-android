@@ -20,6 +20,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.google.common.truth.Truth.assertThat
 import com.musicplayer.core.data.LibraryRepository
+import com.musicplayer.core.data.UserDataRepository
 import com.musicplayer.core.datastore.PreferencesRepository
 import com.musicplayer.core.model.PlayerLayout
 import com.musicplayer.core.model.ThemeMode
@@ -27,6 +28,7 @@ import com.musicplayer.core.playback.PlaybackConnection
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -50,15 +52,24 @@ class ScreensTest {
     /** Músicas entram antes de a Activity abrir. */
     private val library = object : org.junit.rules.ExternalResource() {
         override fun before() = runBlocking {
-            putFolderCover()
-            titles.forEach { inserted += TestAudio.insertIntoMediaStore(context, "$it.wav") }
+            val cover = picture(0xFF123A5E.toInt(), 0xFFF2A65A.toInt())
+            titles.forEachIndexed { i, t ->
+                inserted += TestAudio.insertIntoMediaStore(context, "$t.mp3", mime = "audio/mpeg", bytes = TestAudio.mp3(t, ARTIST, ALBUM, i + 1, cover.takeIf { i < 3 }))
+            }
+            // Foto na mesma pasta e áudio do WhatsApp: nenhum dos dois pode aparecer no app.
+            putFolderPhoto()
+            inserted += TestAudio.insertIntoMediaStore(
+                context, "Ensaio.mp3", dir = "Music/WhatsApp Documents/", mime = "audio/mpeg",
+                bytes = TestAudio.mp3(WHATSAPP, "Experia", "WhatsApp Documents", 1, null),
+            )
         }
-        override fun after() { shell("rm -f $FOLDER_COVER"); inserted.forEach { TestAudio.delete(context, it) } }
+        override fun after() { shell("rm -f $FOLDER_PHOTO"); inserted.forEach { TestAudio.delete(context, it) } }
     }
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(hilt).around(permissions).around(library).around(compose)
 
     @Inject lateinit var repository: LibraryRepository
+    @Inject lateinit var userData: UserDataRepository
     @Inject lateinit var playback: PlaybackConnection
     @Inject lateinit var preferences: PreferencesRepository
 
@@ -74,6 +85,7 @@ class ScreensTest {
 
     @After fun tearDown() {
         instrumentation.runOnMainSync { playback.clearUpcoming(); if (playback.state.value.isPlaying) playback.togglePlayPause() }
+        runBlocking { userData.playlists.first().filterNot { it.isFavorites }.forEach { userData.deletePlaylist(it.id) } }
         runBlocking { preferences.setThemeMode(ThemeMode.SYSTEM); preferences.setPlayerLayout(PlayerLayout.CLASSIC) }
     }
 
@@ -90,19 +102,59 @@ class ScreensTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(cmd)).use { it.readBytes() }
     }
 
-    /** O sistema usa a imagem da pasta como capa quando a música não traz uma (Android 10+). */
-    private fun putFolderCover() {
+    private fun picture(background: Int, shape: Int): ByteArray {
         val bitmap = android.graphics.Bitmap.createBitmap(600, 600, android.graphics.Bitmap.Config.ARGB_8888)
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         android.graphics.Canvas(bitmap).apply {
-            drawColor(0xFF123A5E.toInt())
-            paint.color = 0xFFF2A65A.toInt(); drawCircle(400f, 220f, 130f, paint)
+            drawColor(background)
+            paint.color = shape; drawCircle(400f, 220f, 130f, paint)
             paint.color = 0xFF0B2338.toInt(); drawRect(0f, 420f, 600f, 600f, paint)
         }
-        val file = java.io.File(context.getExternalFilesDir(null), "capa.jpg")
-        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
-        shell("mkdir -p ${FOLDER_COVER.substringBeforeLast('/')}")
-        shell("cp ${file.absolutePath} $FOLDER_COVER")
+        return java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+    }
+
+    private fun putFolderPhoto() {
+        val file = java.io.File(context.getExternalFilesDir(null), "foto.jpg").apply { writeBytes(picture(0xFFB00020.toInt(), 0xFF00FF00.toInt())) }
+        shell("mkdir -p ${FOLDER_PHOTO.substringBeforeLast('/')}")
+        shell("cp ${file.absolutePath} $FOLDER_PHOTO")
+    }
+
+    @Test fun whatsAppAudio_staysOut() = runBlocking {
+        val tracks = repository.tracks.first()
+        assertThat(tracks.map { it.title }).containsAtLeastElementsIn(titles)
+        assertThat(tracks.map { it.title }).doesNotContain(WHATSAPP)
+        assertThat(repository.albums.first().map { it.name }).doesNotContain("WhatsApp Documents")
+    }
+
+    @Test fun playlist_create_pick_reopen_play() {
+        click("Biblioteca")
+        click("Listas")
+        waitText("Favoritos")
+        click("Nova lista")
+        compose.onNodeWithText("Nome da lista").performTextInput(PLAYLIST)
+        click("Criar")
+        waitText("Esta lista está vazia.")
+        click("Adicionar músicas")
+        click(titles[2]); click(titles[0])
+        shot("lista-escolha")
+        click("Adicionar 2 músicas")
+        waitText("2 músicas")
+        shot("lista")
+        compose.onNodeWithText("Tocar").performScrollTo().performClick()
+        compose.waitUntil(20_000) { playback.state.value.isPlaying && playback.state.value.title == titles[2] }
+        assertThat(playback.upcoming.value).hasSize(1)
+
+        // Pelo menu de uma música, em outra aba.
+        click("Biblioteca")
+        click("Músicas")
+        compose.onNodeWithContentDescription("Mais opções de ${titles[1]}").performClick()
+        click("Adicionar à lista")
+        waitText(PLAYLIST)
+        shot("lista-adicionar")
+        click(PLAYLIST)
+        click("Listas")
+        waitText("3 músicas")
+        shot("listas")
     }
 
     @Test fun browse_play_queue_andSearch() {
@@ -148,14 +200,13 @@ class ScreensTest {
     @Test fun album_settings_darkTheme_andImmersivePlayer() {
         click("Biblioteca")
         click("Álbuns")
-        waitText("MPF1Test")
+        waitText(ALBUM)
         shot("albuns")
-        click("MPF1Test")
+        click(ALBUM)
         waitText("Tocar")
         shot("album")
         compose.onNodeWithText("Tocar").performScrollTo().performClick()
         compose.waitUntil(20_000) { playback.state.value.isPlaying }
-        // Sem número de faixa, a ordem é alfabética e ignora acento.
         compose.waitUntil(5_000) { playback.state.value.title == titles[0] }
 
         click("Ajustes")
@@ -175,7 +226,11 @@ class ScreensTest {
     }
 
     private companion object {
-        const val FOLDER_COVER = "/sdcard/Music/MPF1Test/albumart.jpg"
+        const val FOLDER_PHOTO = "/sdcard/Music/MPF1Test/obra.jpg"
+        const val ARTIST = "Nina Alves"
+        const val ALBUM = "Maré Alta"
+        const val WHATSAPP = "Ensaio da banda"
+        const val PLAYLIST = "Viagem F2"
         const val SHOTS = "/data/local/tmp/mp-telas"
     }
 }

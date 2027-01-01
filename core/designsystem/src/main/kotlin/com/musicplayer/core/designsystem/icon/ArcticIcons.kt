@@ -27,6 +27,8 @@ object ArcticIcons {
     val Favorite = R.drawable.ic_favorite
     val FavoriteFilled = R.drawable.ic_favorite_fill
     val More = R.drawable.ic_more
+    val PlaylistAdd = R.drawable.ic_playlist_add
+    val Add = R.drawable.ic_add
     val Queue = R.drawable.ic_queue
     val Timer = R.drawable.ic_timer
     val TimerFilled = R.drawable.ic_timer_fill

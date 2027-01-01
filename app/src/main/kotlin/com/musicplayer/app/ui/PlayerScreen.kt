@@ -182,6 +182,9 @@ private fun Controls(
         MainControls(now, colors, vm)
         Row(Modifier.fillMaxWidth().padding(top = Spacing.s)) {
             SecondaryAction(ArcticIcons.Queue, stringResource(R.string.queue_title), colors.secondary, onOpenQueue, Modifier.weight(1f))
+            SecondaryAction(
+                ArcticIcons.PlaylistAdd, stringResource(R.string.tab_playlists), colors.secondary, { track?.let { vm.askPlaylist(listOf(it)) } }, Modifier.weight(1f),
+            )
             val active = timer != SleepTimerState.Off
             SecondaryAction(
                 if (active) ArcticIcons.TimerFilled else ArcticIcons.Timer, timerLabel(timer), if (active) colors.accent else colors.secondary,

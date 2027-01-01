@@ -82,7 +82,7 @@ fun SearchScreen(vm: LibraryViewModel, now: NowPlaying) {
 private const val MANY_SONGS = 8
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+internal fun SearchField(query: String, onChange: (String) -> Unit) {
     val focus = LocalFocusManager.current
     val hint = stringResource(R.string.search_hint)
     BasicTextField(

@@ -125,9 +125,9 @@ fun TrackRow(track: Track, playing: Boolean, vm: LibraryViewModel, onClick: () -
     )
 }
 
-/** Ações da faixa disponíveis na F2. Playlist, edição e compartilhamento entram com as fases seguintes. */
+/** Ações da faixa. [onRemove] aparece dentro de uma lista. Edição e compartilhamento entram com as fases seguintes. */
 @Composable
-fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, onNavigate: () -> Unit = {}, queueActions: Boolean = true) {
+fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, onNavigate: () -> Unit = {}, queueActions: Boolean = true, onRemove: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         SmallIconButton(ArcticIcons.More, stringResource(R.string.cd_more_options, track.title), { open = true }, tint = tint)
@@ -140,6 +140,8 @@ fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.co
                 if (!now.shuffle) action(R.string.action_play_next) { vm.playNext(track) }
                 action(R.string.action_add_to_queue) { vm.addToQueue(track) }
             }
+            action(R.string.action_add_to_playlist) { vm.askPlaylist(listOf(track)) }
+            if (onRemove != null) action(R.string.playlist_remove, onRemove)
             if (!track.album.isNullOrBlank()) action(R.string.action_go_to_album) { vm.openAlbumOf(track); onNavigate() }
             if (!(track.albumArtist ?: track.artist).isNullOrBlank()) action(R.string.action_go_to_artist) { vm.openArtistOf(track); onNavigate() }
         }
