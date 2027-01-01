@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -104,7 +105,10 @@ fun EditableRow(
     val start by rememberUpdatedState(onDragStart)
     val move by rememberUpdatedState(onDrag)
     val end by rememberUpdatedState(onDragEnd)
-    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+    // Sobre a foto de fundo a linha só fica opaca enquanto se move por cima de algo.
+    var dragging by remember { mutableStateOf(false) }
+    val rowColor = if (LocalPhotoBackground.current && !dragging && swipe.value == 0f) Color.Transparent else MaterialTheme.colorScheme.background
+    Box(modifier.fillMaxWidth().background(rowColor)) {
         if (swipe.value != 0f) {
             Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = ScreenEdge)) {
                 Icon(
@@ -118,7 +122,7 @@ fun EditableRow(
             modifier = Modifier
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 .graphicsLayer { translationX = swipe.value }
-                .background(MaterialTheme.colorScheme.background)
+                .background(rowColor)
                 .draggable(
                     orientation = Orientation.Horizontal,
                     state = rememberDraggableState { d -> scope.launch { swipe.snapTo(swipe.value + d) } },
@@ -147,7 +151,7 @@ fun EditableRow(
                     Box(
                         Modifier.size(TouchTarget.min).pointerInput(key) {
                             detectDragGestures(
-                                onDragStart = { start() }, onDragEnd = { end() }, onDragCancel = { end() },
+                                onDragStart = { dragging = true; start() }, onDragEnd = { dragging = false; end() }, onDragCancel = { dragging = false; end() },
                                 onDrag = { change, amount -> change.consume(); move(amount.y) },
                             )
                         },

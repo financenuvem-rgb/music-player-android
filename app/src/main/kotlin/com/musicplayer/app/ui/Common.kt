@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -106,7 +107,8 @@ fun MediaRow(
         Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp, bottom = 6.dp)) {
             Text(
                 title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                color = if (highlighted) highlightColor() else MaterialTheme.colorScheme.onBackground,
+                fontWeight = if (highlighted && LocalPhotoBackground.current) FontWeight.Bold else null,
             )
             if (subtitle.isNotEmpty()) Text(
                 subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -142,6 +144,7 @@ fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.co
             }
             action(R.string.action_add_to_playlist) { vm.askPlaylist(listOf(track)) }
             if (onRemove != null) action(R.string.playlist_remove, onRemove)
+            action(R.string.action_trim) { vm.openTrim(track) }
             if (!track.album.isNullOrBlank()) action(R.string.action_go_to_album) { vm.openAlbumOf(track); onNavigate() }
             if (!(track.albumArtist ?: track.artist).isNullOrBlank()) action(R.string.action_go_to_artist) { vm.openArtistOf(track); onNavigate() }
         }

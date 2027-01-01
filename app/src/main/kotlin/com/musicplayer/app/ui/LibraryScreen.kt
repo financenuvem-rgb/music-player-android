@@ -199,7 +199,7 @@ private fun LetterIndex(sections: List<SongList.Section>, onJump: (Int) -> Unit)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     s.letter.toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = fontSize, lineHeight = fontSize),
-                    color = if (s.letter == active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (s.letter == active) highlightColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

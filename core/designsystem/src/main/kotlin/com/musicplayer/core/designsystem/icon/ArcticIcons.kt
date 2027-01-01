@@ -42,4 +42,6 @@ object ArcticIcons {
     val Folder = R.drawable.ic_folder
     val Album = R.drawable.ic_album
     val Check = R.drawable.ic_check
+    val Image = R.drawable.ic_image
+    val Remove = R.drawable.ic_remove
 }

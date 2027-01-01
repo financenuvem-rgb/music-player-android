@@ -19,10 +19,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.google.common.truth.Truth.assertThat
+import com.musicplayer.app.trim.SoundExporter
+import com.musicplayer.app.trim.TrimRange
+import com.musicplayer.app.trim.WaveformReader
+import com.musicplayer.app.ui.PhotoBackground
 import com.musicplayer.core.data.LibraryRepository
 import com.musicplayer.core.data.UserDataRepository
 import com.musicplayer.core.datastore.PreferencesRepository
 import com.musicplayer.core.model.PlayerLayout
+import com.musicplayer.core.model.ShakeAction
 import com.musicplayer.core.model.ThemeMode
 import com.musicplayer.core.playback.PlaybackConnection
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -72,6 +77,8 @@ class ScreensTest {
     @Inject lateinit var userData: UserDataRepository
     @Inject lateinit var playback: PlaybackConnection
     @Inject lateinit var preferences: PreferencesRepository
+    @Inject lateinit var background: PhotoBackground
+    @Inject lateinit var exporter: SoundExporter
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -86,7 +93,7 @@ class ScreensTest {
     @After fun tearDown() {
         instrumentation.runOnMainSync { playback.clearUpcoming(); if (playback.state.value.isPlaying) playback.togglePlayPause() }
         runBlocking { userData.playlists.first().filterNot { it.isFavorites }.forEach { userData.deletePlaylist(it.id) } }
-        runBlocking { preferences.setThemeMode(ThemeMode.SYSTEM); preferences.setPlayerLayout(PlayerLayout.CLASSIC) }
+        runBlocking { preferences.setThemeMode(ThemeMode.SYSTEM); preferences.setPlayerLayout(PlayerLayout.CLASSIC); preferences.setShakeAction(ShakeAction.OFF); background.clear() }
     }
 
     private fun waitText(text: String) = compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
@@ -223,6 +230,77 @@ class ScreensTest {
         click("15 min")
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("14:", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         shot("player-timer")
+    }
+
+    @Test fun photoBackground_andShakeSetting() {
+        val file = java.io.File(context.cacheDir, "fundo-teste.jpg").apply { writeBytes(picture(0xFFEFD9B4.toInt(), 0xFFB0413E.toInt())) }
+        assertThat(runBlocking { background.set(android.net.Uri.fromFile(file)) }).isTrue()
+        click("Biblioteca")
+        waitText(titles[0])
+        shot("fundo-biblioteca")
+        click("Ajustes")
+        compose.onNodeWithText("Trocar foto").performScrollTo()
+        shot("fundo-ajustes")
+        click("Escuro")
+        click("Início")
+        shot("fundo-inicio-escuro")
+        click("Ajustes")
+        compose.onNodeWithText("Próxima").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { preferences.current().shakeAction } == ShakeAction.NEXT }
+        // Arquivo que não é imagem: a foto atual continua.
+        file.writeText("não é foto")
+        assertThat(runBlocking { background.set(android.net.Uri.fromFile(file)) }).isFalse()
+        assertThat(background.photo.value).isNotNull()
+        compose.onNodeWithText("Remover foto").performScrollTo().performClick()
+        compose.waitUntil(5_000) { background.photo.value == null }
+    }
+
+    @Test fun trim_exportsTheChosenRange_andReadsTheWave() = runBlocking {
+        val track = repository.tracks.first().first { it.title == titles[1] }
+        val out = java.io.File(context.cacheDir, "corte-teste.m4a")
+        exporter.saveTo(track, TrimRange(5_000, 12_000, track.durationMs), android.net.Uri.fromFile(out))
+        assertThat(durationOf { it.setDataSource(out.path) }.toDouble()).isWithin(200.0).of(7_000.0)
+
+        // O seno de teste tem pico de 0,3 do início ao fim.
+        var bars = FloatArray(0)
+        WaveformReader.read(context, android.net.Uri.fromFile(TestAudio.cacheFile(context, "onda.wav", 12)), 12_000) { bars = it }
+        assertThat(bars).hasLength(WaveformReader.BARS)
+        for (b in bars) assertThat(b).isWithin(0.05f).of(0.3f)
+    }
+
+    @Test fun trim_screen_savesRingtone() {
+        click("Biblioteca")
+        waitText(titles[1])
+        compose.onNodeWithContentDescription("Mais opções de ${titles[1]}").performClick()
+        click("Cortar ou criar toque")
+        waitText("Trecho de 0:30,0")
+        compose.onNodeWithContentDescription("Fim: voltar um décimo de segundo").performScrollTo().performClick()
+        waitText("Trecho de 0:29,9")
+        shot("cortar")
+        compose.onNodeWithText("Ouvir trecho").performScrollTo().performClick()
+        waitText("Parar")
+        compose.onNodeWithText("Parar").performClick()
+        waitText("Ouvir trecho")
+        if (Build.VERSION.SDK_INT < 29) return // ali o Android abre a própria tela de salvar
+        compose.onNodeWithText("Salvar trecho").performScrollTo().performClick()
+        waitText("Usar como toque do celular")
+        shot("cortar-salvar")
+        click("Salvar")
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("Cortar música").fetchSemanticsNodes().isEmpty() }
+        val saved = context.contentResolver.query(
+            android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf("_id", "relative_path"), "_display_name = ?", arrayOf("${titles[1]} (corte).m4a"), null,
+        )!!.use { c ->
+            assertThat(c.moveToFirst()).isTrue()
+            assertThat(c.getString(1)).isEqualTo("Ringtones/")
+            android.content.ContentUris.withAppendedId(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, c.getLong(0))
+        }
+        inserted += saved
+        assertThat(durationOf { it.setDataSource(context, saved) }.toDouble()).isWithin(200.0).of(29_900.0)
+    }
+
+    private fun durationOf(open: (android.media.MediaMetadataRetriever) -> Unit): Long {
+        val r = android.media.MediaMetadataRetriever()
+        try { open(r); return r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong() } finally { r.release() }
     }
 
     private companion object {

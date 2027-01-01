@@ -154,6 +154,43 @@
     <string name="settings_diagnostics_hint">Medições e testes do equalizador</string>
     <string name="settings_version">Versão %1$s</string>
 
+    <string name="settings_photo">Foto de fundo</string>
+    <string name="settings_photo_hint">Aparece atrás das telas do app. O player continua com a cor da capa.</string>
+    <string name="photo_choose">Escolher foto</string>
+    <string name="photo_change">Trocar foto</string>
+    <string name="photo_remove">Remover foto</string>
+    <string name="photo_failed">Não foi possível usar essa foto.</string>
+    <string name="settings_shake">Agitar para trocar de música</string>
+    <string name="settings_shake_hint">Com música tocando, agite o celular com firmeza. Funciona também com a tela apagada na maioria dos aparelhos.</string>
+
+    <!-- Cortar música e criar toque -->
+    <string name="action_trim">Cortar ou criar toque</string>
+    <string name="trim_title">Cortar música</string>
+    <string name="trim_start">Início</string>
+    <string name="trim_end">Fim</string>
+    <string name="trim_length">Trecho de %1$s</string>
+    <string name="trim_earlier">%1$s: voltar um décimo de segundo</string>
+    <string name="trim_later">%1$s: avançar um décimo de segundo</string>
+    <string name="trim_wave">Trecho escolhido, de %1$s a %2$s</string>
+    <string name="trim_play">Ouvir trecho</string>
+    <string name="trim_stop">Parar</string>
+    <string name="trim_save">Salvar trecho</string>
+    <string name="trim_saving">Salvando…</string>
+    <string name="trim_save_as">Salvar como</string>
+    <string name="trim_name">Nome do arquivo</string>
+    <string name="trim_default_name">%1$s (corte)</string>
+    <string name="trim_kind_ringtone">Toque</string>
+    <string name="trim_kind_notification">Notificação</string>
+    <string name="trim_kind_music">Música</string>
+    <string name="trim_music_hint">Vai para a pasta Music/Cortes. Com menos de 30 s não aparece na biblioteca.</string>
+    <string name="trim_use_ringtone">Usar como toque do celular</string>
+    <string name="trim_use_notification">Usar como som de notificação</string>
+    <string name="trim_use_hint">O Android pede uma liberação na primeira vez.</string>
+    <string name="trim_saved">Trecho salvo: %1$s</string>
+    <string name="trim_saved_default">Trecho salvo e em uso: %1$s</string>
+    <string name="trim_saved_not_default">Trecho salvo, mas o Android não deixou definir como padrão. Escolha em Configurações, Som.</string>
+    <string name="trim_failed">Não foi possível cortar esta música.</string>
+
     <string name="cd_back">Voltar</string>
     <string name="cd_back_to_player">Voltar ao player</string>
     <string name="cd_open_player">Abrir player</string>

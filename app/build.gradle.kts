@@ -10,8 +10,8 @@ android {
 
     defaultConfig {
         applicationId = "com.musicplayer.app"
-        versionCode = 3
-        versionName = "0.2.1-f2"
+        versionCode = 4
+        versionName = "0.3.0-f2"
         testInstrumentationRunner = "com.musicplayer.app.HiltTestRunner"
     }
 
@@ -64,6 +64,7 @@ dependencies {
     implementation(projects.core.playback)
     implementation(projects.core.billing)
 
+    implementation(libs.media3.transformer)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
