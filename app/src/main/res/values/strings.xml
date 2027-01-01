@@ -61,22 +61,101 @@
     <string name="preset_car">Carro</string>
     <string name="preset_night">Noite</string>
 
-    <!-- Interface provisória de uso -->
+    <!-- Telas da F2 -->
     <string name="welcome_title">Suas músicas, offline</string>
+    <string name="welcome_text">O app precisa de acesso às músicas do aparelho para montar a biblioteca. Nada sai do celular. Se o pedido não aparecer, libere em Configurações do Android, Apps, Permissões.</string>
+    <string name="tab_home">Início</string>
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_search">Busca</string>
+    <string name="tab_settings">Ajustes</string>
     <string name="tab_songs">Músicas</string>
     <string name="tab_albums">Álbuns</string>
     <string name="tab_artists">Artistas</string>
-    <string name="tab_search">Buscar</string>
+    <string name="tab_genres">Gêneros</string>
+    <string name="tab_folders">Pastas</string>
     <string name="tab_diagnostics">Diagnóstico</string>
-    <string name="action_refresh">Atualizar</string>
-    <string name="action_shuffle_all">Aleatório</string>
+
+    <string name="home_continue">Continuar ouvindo</string>
+    <string name="home_playing">Tocando agora</string>
+    <string name="home_resume">Retomar</string>
+    <string name="queue_position">Faixa %1$d de %2$d</string>
+    <string name="shelf_recently_played">Tocadas recentemente</string>
+    <string name="shelf_recently_added">Adicionadas recentemente</string>
+
+    <string name="library_scanning">Procurando músicas no aparelho…</string>
     <string name="library_empty">Nenhuma música encontrada no aparelho. Músicas com menos de 30 s são ignoradas.</string>
+    <string name="genres_empty">Nenhuma música com gênero informado.</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_recent">Adicionadas recentemente</string>
+    <string name="sort_duration">Duração</string>
+    <string name="disc_number">Disco %1$d</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h %2$d min</string>
+
+    <string name="action_shuffle_all">Aleatório</string>
+    <string name="action_play_next">Tocar a seguir</string>
+    <string name="action_add_to_queue">Adicionar à fila</string>
+    <string name="action_go_to_album">Ir para o álbum</string>
+    <string name="action_go_to_artist">Ir para o artista</string>
+    <string name="action_close">Fechar</string>
+
+    <string name="queue_title">Fila</string>
+    <string name="queue_up_next">A seguir</string>
+    <string name="queue_empty">Nada na sequência.</string>
+    <string name="queue_shuffle_hint">Ordem aleatória ligada: desligue para reordenar.</string>
+    <string name="queue_clear">Limpar próximas</string>
+    <string name="queue_remove">Remover da fila</string>
+    <string name="queue_move_up">Mover para cima</string>
+    <string name="queue_move_down">Mover para baixo</string>
+
+    <string name="timer_title">Timer</string>
+    <string name="timer_dialog_title">Parar a música em</string>
+    <string name="timer_end_of_track">Ao fim da faixa</string>
+    <string name="timer_end_of_track_short">Fim da faixa</string>
+    <string name="timer_cancel">Desligar timer</string>
+
+    <string name="settings_player_layout">Layout do player</string>
+    <string name="layout_classic">Clássico</string>
+    <string name="layout_immersive">Imersivo</string>
+    <string name="layout_classic_hint">Capa grande no topo.</string>
+    <string name="layout_immersive_hint">Capa desfocada ao fundo.</string>
+    <string name="settings_rescan">Atualizar biblioteca</string>
+    <string name="settings_rescan_hint">Procura músicas novas no aparelho</string>
+    <string name="settings_diagnostics_hint">Medições e testes do equalizador</string>
+    <string name="settings_version">Versão %1$s</string>
+
     <string name="cd_back">Voltar</string>
+    <string name="cd_back_to_player">Voltar ao player</string>
+    <string name="cd_open_player">Abrir player</string>
     <string name="cd_close_player">Fechar player</string>
+    <string name="cd_more_options">Mais opções de %1$s</string>
+    <string name="cd_sort">Ordenar</string>
+    <string name="cd_selected">Selecionado</string>
+    <string name="cd_show_list">Ver em lista</string>
+    <string name="cd_show_grid">Ver em grade</string>
+    <string name="cd_clear_search">Limpar busca</string>
+    <string name="cd_progress">Progresso da faixa</string>
+    <string name="progress_state">%1$s de %2$s</string>
+    <string name="cd_rewind">Voltar 10 segundos</string>
+    <string name="cd_forward">Avançar 10 segundos</string>
+    <string name="cd_favorite">Favorito</string>
     <string name="cd_shuffle">Ordem aleatória</string>
     <string name="cd_repeat">Repetir</string>
+    <string name="state_on">Ligado</string>
+    <string name="state_off">Desligado</string>
+    <string name="repeat_all">Repetir tudo</string>
+    <string name="repeat_one">Repetir uma</string>
     <plurals name="track_count">
         <item quantity="one">%d música</item>
         <item quantity="other">%d músicas</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="other">%d álbuns</item>
+    </plurals>
+    <plurals name="artist_count">
+        <item quantity="one">%d artista</item>
+        <item quantity="other">%d artistas</item>
     </plurals>
 </resources>

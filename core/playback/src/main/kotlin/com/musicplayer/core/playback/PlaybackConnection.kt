@@ -166,7 +166,8 @@ class PlaybackConnection @Inject constructor(
             i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, p.shuffleModeEnabled)
             if (i == C.INDEX_UNSET) break
             val item = p.getMediaItemAt(i)
-            val n = seen.merge(item.mediaId, 1, Int::plus)
+            val n = (seen[item.mediaId] ?: 0) + 1
+            seen[item.mediaId] = n
             out += QueueEntry(
                 key = "${item.mediaId}#$n", index = i,
                 trackId = item.mediaId.removePrefix(PlaybackService.TRACK_PREFIX).toLongOrNull(),
