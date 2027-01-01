@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
@@ -54,18 +52,28 @@ internal fun formatTime(ms: Long): String {
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
+/** "42 min" ou "2 h 51 min"; nunca zero. */
 @Composable
-fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.padding(start = ScreenEdge, end = ScreenEdge, top = ScreenEdge, bottom = Spacing.s).semantics { heading() },
-    )
+internal fun durationText(ms: Long): String {
+    val minutes = (ms / 60_000).toInt()
+    return if (minutes >= 60) stringResource(R.string.duration_hours, minutes / 60, minutes % 60) else stringResource(R.string.duration_minutes, minutes.coerceAtLeast(1))
+}
+
+@Composable
+fun ScreenTitle(text: String, actions: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = Spacing.s, top = Spacing.m, bottom = Spacing.s).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        actions()
+    }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground,
+        text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground,
         modifier = modifier.semantics { heading() },
     )
 }
@@ -80,7 +88,7 @@ fun SmallIconButton(icon: Int, description: String, onClick: () -> Unit, modifie
     IconButton(onClick = onClick, modifier = modifier.size(TouchTarget.min)) { Icon(painterResource(icon), description, tint = tint) }
 }
 
-/** Linha de 64 dp com capa, título e subtítulo. Cresce com fontes grandes. */
+/** Linha de 66 dp com capa, título e subtítulo. Cresce com fontes grandes. */
 @Composable
 fun MediaRow(
     title: String,
@@ -89,20 +97,20 @@ fun MediaRow(
     modifier: Modifier = Modifier,
     artUri: String? = null,
     icon: Int? = null,
-    artShape: Shape = MaterialTheme.shapes.small,
+    artShape: Shape = MaterialTheme.shapes.extraSmall,
     highlighted: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(start = ScreenEdge, end = Spacing.s),
+        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 66.dp).padding(start = ScreenEdge, end = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(Modifier.size(48.dp).clip(artShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+            Box(Modifier.size(52.dp).clip(artShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurface)
             }
         } else {
-            TrackArt(artUri, 48.dp, shape = artShape)
+            TrackArt(artUri, 52.dp, shape = artShape)
         }
         Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp, bottom = 6.dp)) {
             Text(
@@ -151,17 +159,17 @@ fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.co
     }
 }
 
-/** Botão em cápsula de 52 dp. */
+/** Botão de texto de 48 dp: cor do texto no principal, cinza nos demais. */
 @Composable
 fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: Int? = null, primary: Boolean = false, enabled: Boolean = true) {
-    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val container = if (primary) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant
+    val content = if (primary) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier.clip(CircleShape).background(container).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 52.dp).padding(horizontal = Spacing.m),
+        modifier.clip(MaterialTheme.shapes.medium).background(container).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = TouchTarget.min).padding(horizontal = Spacing.m),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(painterResource(icon), null, tint = content)
+        if (icon != null) Icon(painterResource(icon), null, tint = content, modifier = Modifier.size(22.dp))
         Text(text, style = MaterialTheme.typography.labelLarge, color = content, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -177,14 +185,14 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
             val on = value == selected
             Box(
                 Modifier.weight(1f).clip(MaterialTheme.shapes.small)
-                    .background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                    .background(if (on) MaterialTheme.colorScheme.tertiary else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
                     .heightIn(min = TouchTarget.min).padding(horizontal = Spacing.xs),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (on) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

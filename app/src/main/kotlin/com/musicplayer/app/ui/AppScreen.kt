@@ -16,19 +16,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -91,6 +88,7 @@ fun AppScreen(vm: LibraryViewModel) {
     val photo by vm.photo.collectAsStateWithLifecycle()
     val trim by vm.trim.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var libraryTab by rememberSaveable { mutableIntStateOf(LIBRARY_SONGS) }
     var diagnostics by rememberSaveable { mutableStateOf(false) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var queueOpen by rememberSaveable { mutableStateOf(false) }
@@ -135,8 +133,8 @@ fun AppScreen(vm: LibraryViewModel) {
                         }
                         else -> states.SaveableStateProvider(tab) {
                             when (tab) {
-                                0 -> HomeScreen(vm, now, track?.uri) { playerOpen = true }
-                                1 -> LibraryScreen(vm, now)
+                                0 -> HomeScreen(vm) { libraryTab = it; tab = 1 }
+                                1 -> LibraryScreen(vm, now, libraryTab) { libraryTab = it }
                                 2 -> PlaylistsScreen(vm)
                                 3 -> SearchScreen(vm, now)
                                 else -> SettingsScreen(vm) { diagnostics = true }
@@ -144,7 +142,7 @@ fun AppScreen(vm: LibraryViewModel) {
                         }
                     }
                 }
-                if (hasTrack) MiniPlayer(now, track?.uri, vm) { playerOpen = true }
+                if (hasTrack) MiniPlayer(now, track?.uri, vm, onOpen = { playerOpen = true }) { playerOpen = true; queueOpen = true }
                 BottomBar(tab) { vm.closeAllDetails(); diagnostics = false; tab = it }
             } }
             AnimatedVisibility(showPlayer, modifier = if (trimming) hidden else Modifier, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
@@ -171,25 +169,16 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) { awaitPoint
 
 @Composable
 private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding().padding(start = Spacing.s, end = Spacing.s, top = Spacing.s, bottom = Spacing.xs).selectableGroup(),
-    ) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).navigationBarsPadding().padding(horizontal = Spacing.xs).selectableGroup()) {
         destinations.forEachIndexed { i, d ->
             val on = i == selected
+            val color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
             Column(
-                Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }).padding(vertical = Spacing.xs),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }).heightIn(min = 60.dp).padding(vertical = Spacing.s),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
             ) {
-                Box(
-                    Modifier.size(width = 56.dp, height = 32.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(if (on) d.iconSelected else d.icon), null, tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(
-                    stringResource(d.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Icon(painterResource(if (on) d.iconSelected else d.icon), null, tint = color)
+                Text(stringResource(d.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = color)
             }
         }
     }
@@ -197,10 +186,10 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
 
 /** Toque ou deslizar para cima abre o player; deslizar para os lados troca a faixa. */
 @Composable
-private fun MiniPlayer(now: NowPlaying, artUri: String?, vm: LibraryViewModel, onOpen: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
+private fun MiniPlayer(now: NowPlaying, artUri: String?, vm: LibraryViewModel, onOpen: () -> Unit, onOpenQueue: () -> Unit) {
+    val content = MaterialTheme.colorScheme.onSurface
     Box(
-        Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(64.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant)
+        Modifier.fillMaxWidth().height(64.dp).background(MaterialTheme.colorScheme.surface)
             .pointerInput(Unit) {
                 var x = 0f
                 var y = 0f
@@ -215,20 +204,19 @@ private fun MiniPlayer(now: NowPlaying, artUri: String?, vm: LibraryViewModel, o
             }
             .clickable(onClickLabel = stringResource(R.string.cd_open_player), onClick = onOpen),
     ) {
-        Row(Modifier.fillMaxSize().padding(end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            TrackArt(artUri, 64.dp, shape = RectangleShape)
+        Row(Modifier.fillMaxSize().padding(start = ScreenEdge, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            TrackArt(artUri, 44.dp, shape = MaterialTheme.shapes.extraSmall)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(now.title.orEmpty(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(now.title.orEmpty(), style = MaterialTheme.typography.titleSmall, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val artist = now.artist
                 if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            PlayPauseButton(now.isPlaying, vm::togglePlayPause, 48, primary, MaterialTheme.colorScheme.onPrimary)
-            SmallIconButton(ArcticIcons.Next, stringResource(R.string.cd_next), { if (now.hasNext) vm.next() }, tint = MaterialTheme.colorScheme.onSurface)
+            PlayPauseButton(now.isPlaying, vm::togglePlayPause, 48, Color.Transparent, content)
+            SmallIconButton(ArcticIcons.Next, stringResource(R.string.cd_next), { if (now.hasNext) vm.next() }, tint = content)
+            SmallIconButton(ArcticIcons.Queue, stringResource(R.string.queue_title), onOpenQueue, tint = content)
         }
         if (now.durationMs > 0) {
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 64.dp).fillMaxWidth().height(2.dp)) {
-                Box(Modifier.fillMaxWidth((now.positionMs.toFloat() / now.durationMs).coerceIn(0f, 1f)).fillMaxHeight().background(primary))
-            }
+            Box(Modifier.fillMaxWidth((now.positionMs.toFloat() / now.durationMs).coerceIn(0f, 1f)).height(2.dp).background(content))
         }
     }
 }

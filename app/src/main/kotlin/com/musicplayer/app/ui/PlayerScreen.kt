@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -38,8 +38,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +57,7 @@ import com.musicplayer.app.R
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.CoverTones
 import com.musicplayer.core.designsystem.theme.Spacing
-import com.musicplayer.core.designsystem.theme.isDark
+import com.musicplayer.core.designsystem.theme.TouchTarget
 import com.musicplayer.core.model.PlayerLayout
 import com.musicplayer.core.model.Track
 import com.musicplayer.core.playback.NowPlaying
@@ -66,25 +69,18 @@ import kotlinx.coroutines.launch
 fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: () -> Unit, onOpenQueue: () -> Unit, onLightIcons: (Boolean) -> Unit) {
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val immersive = prefs.playerLayout == PlayerLayout.IMMERSIVE
-    val dark = prefs.themeMode.isDark()
     val cover by rememberCover(track?.uri, 400.dp)
-    val tones = cover?.tones ?: CoverTones.Default
-    val scheme = MaterialTheme.colorScheme
-    val colors = if (immersive) {
-        PlayerColors(Color(CoverTones.onDeep), Color(CoverTones.onDeepSecondary), Color(tones.accent), Color(CoverTones.onAccent), Color.White.copy(alpha = 0.3f))
-    } else {
-        PlayerColors(scheme.onBackground, scheme.onSurfaceVariant, scheme.primary, scheme.onPrimary, scheme.outline.copy(alpha = 0.4f))
-    }
-    // Ícones claros só com fundo escuro ou capa atrás deles.
-    ReportLightIcons(immersive || cover != null, onLightIcons)
+    val background = Color((cover?.tones ?: CoverTones.Default).deep)
+    val colors = PlayerColors(Color(CoverTones.onDeep), Color(CoverTones.onDeepSecondary), background)
+    // O player é escuro nos dois temas.
+    ReportLightIcons(true, onLightIcons)
 
-    val background = Color(if (immersive) tones.deep else if (dark) tones.dark else tones.light)
     Box(Modifier.fillMaxSize().blockTouches().background(background)) {
         if (immersive) {
             cover?.let { c ->
                 // Miniatura de 8 × 8 esticada: desfoque leve para a GPU e igual em todas as versões do Android.
                 Image(c.blurred, null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color(tones.deep).copy(alpha = 0.78f)))
+                Box(Modifier.fillMaxSize().background(background.copy(alpha = 0.78f)))
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -93,27 +89,35 @@ fun PlayerScreen(vm: LibraryViewModel, now: NowPlaying, track: Track?, onClose: 
             if (landscape) {
                 val side = maxHeight
                 Row {
-                    SwipeCover(track?.uri, vm, now, Modifier.width(side).fillMaxHeight().padding(Spacing.l), MaterialTheme.shapes.large)
+                    SwipeCover(track?.uri, vm, now, Modifier.width(side).fillMaxHeight().padding(Spacing.l), MaterialTheme.shapes.medium)
                     Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.weight(1f).heightIn(min = side).statusBarsPadding().navigationBarsPadding(), showClose = true)
                 }
             } else {
-                val coverHeight = (maxHeight * if (maxHeight < 640.dp) 0.38f else 0.5f).coerceAtMost(maxWidth * 1.15f)
+                // A capa cede altura aos controles em telas baixas.
+                val coverHeight = (maxHeight - CONTROLS_HEIGHT).coerceIn(maxHeight * 0.38f, maxHeight * 0.64f)
                 val rest = maxHeight - coverHeight
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (immersive) {
                         Box(Modifier.fillMaxWidth().height(coverHeight).statusBarsPadding().padding(top = 64.dp), contentAlignment = Alignment.Center) {
                             val edge = minOf(coverHeight - 104.dp, screenWidth - 72.dp)
-                            SwipeCover(track?.uri, vm, now, Modifier.size(edge), MaterialTheme.shapes.large)
+                            SwipeCover(track?.uri, vm, now, Modifier.size(edge), MaterialTheme.shapes.medium)
                         }
                     } else {
-                        SwipeCover(track?.uri, vm, now, Modifier.fillMaxWidth().height(coverHeight), RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                        Box {
+                            SwipeCover(track?.uri, vm, now, Modifier.fillMaxWidth().height(coverHeight), RectangleShape)
+                            Box(Modifier.fillMaxWidth().height(coverHeight).background(Brush.verticalGradient(0.55f to background.copy(alpha = 0f), 1f to background)))
+                        }
                     }
                     Controls(vm, now, track, colors, onClose, onOpenQueue, Modifier.fillMaxWidth().heightIn(min = rest).navigationBarsPadding(), showClose = false)
                 }
                 if (cover != null && !immersive) CoverTopScrim()
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    CoverIconButton(ArcticIcons.ExpandMore, stringResource(R.string.cd_close_player), onClose)
-                    if (track != null) Box(Modifier.background(CoverButtonScrim, RoundedCornerShape(50))) { TrackMenu(track, vm, tint = Color.White, onNavigate = onClose, queueActions = false) }
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                    SmallIconButton(ArcticIcons.ExpandMore, stringResource(R.string.cd_close_player), onClose, tint = Color.White)
+                    Text(
+                        now.album.orEmpty(), style = MaterialTheme.typography.titleSmall, color = Color.White, textAlign = TextAlign.Center,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    )
+                    if (track != null) TrackMenu(track, vm, tint = Color.White, onNavigate = onClose, queueActions = false) else Spacer(Modifier.size(TouchTarget.min))
                 }
             }
         }
@@ -136,9 +140,12 @@ private fun SwipeCover(uri: String?, vm: LibraryViewModel, now: NowPlaying, modi
                 scope.launch { offset.animateTo(0f) }
             },
         ),
-        shape,
+        shape, container = Color.White.copy(alpha = 0.06f), iconTint = Color.White.copy(alpha = 0.6f),
     )
 }
+
+/** Altura dos controles no retrato, com folga para a margem. */
+private val CONTROLS_HEIGHT = 316.dp
 
 @Composable
 private fun Controls(
@@ -147,32 +154,32 @@ private fun Controls(
     val favorite by vm.isFavorite.collectAsStateWithLifecycle()
     val timer by vm.timer.collectAsStateWithLifecycle()
     var timerOpen by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.padding(horizontal = Spacing.l, vertical = Spacing.m), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.padding(top = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.padding(horizontal = ScreenEdge, vertical = Spacing.s), verticalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
                     now.title.orEmpty(), style = MaterialTheme.typography.headlineMedium, color = colors.content, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    listOfNotNull(now.artist, now.album).joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = colors.secondary,
+                    if (showClose) listOfNotNull(now.artist, now.album).joinToString(" · ") else now.artist.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = colors.secondary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (now.trackId != null) FavoriteButton(favorite, colors.accent, vm::toggleFavorite)
+            if (now.trackId != null) FavoriteButton(favorite, colors.content, vm::toggleFavorite)
             if (showClose) SmallIconButton(ArcticIcons.ExpandMore, stringResource(R.string.cd_close_player), onClose, tint = colors.content)
         }
         SeekBar(now.positionMs, now.durationMs, colors, vm::seekTo, Modifier.padding(vertical = Spacing.s))
         MainControls(now, colors, vm)
-        Row(Modifier.fillMaxWidth().padding(top = Spacing.s)) {
-            SecondaryAction(ArcticIcons.Queue, stringResource(R.string.queue_title), colors.secondary, onOpenQueue, Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth()) {
+            SecondaryAction(ArcticIcons.Queue, stringResource(R.string.queue_title), colors.content, onOpenQueue, Modifier.weight(1f))
             SecondaryAction(
-                ArcticIcons.PlaylistAdd, stringResource(R.string.tab_playlists), colors.secondary, { track?.let { vm.askPlaylist(listOf(it)) } }, Modifier.weight(1f),
+                ArcticIcons.PlaylistAdd, stringResource(R.string.action_add_to_playlist), colors.content, { track?.let { vm.askPlaylist(listOf(it)) } }, Modifier.weight(1f),
             )
             val active = timer != SleepTimerState.Off
             SecondaryAction(
-                if (active) ArcticIcons.TimerFilled else ArcticIcons.Timer, timerLabel(timer), if (active) colors.accent else colors.secondary,
-                { timerOpen = true }, Modifier.weight(1f),
+                if (active) ArcticIcons.TimerFilled else ArcticIcons.Timer, stringResource(R.string.timer_title), colors.content,
+                { timerOpen = true }, Modifier.weight(1f), text = if (active) timerLabel(timer) else null,
             )
         }
     }

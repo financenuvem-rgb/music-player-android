@@ -9,6 +9,8 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -20,7 +22,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.CoverTones
+import com.musicplayer.core.model.PlaylistSummary
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -108,18 +113,35 @@ fun TrackArt(uri: String?, size: Dp, modifier: Modifier = Modifier, shape: Shape
     CoverBox(uri, size, modifier.size(size), shape)
 }
 
+/** Capa de uma lista: coração nos Favoritos, quatro capas quando há álbuns suficientes, senão a primeira. */
+@Composable
+fun PlaylistCover(p: PlaylistSummary, size: Dp) {
+    when {
+        p.isFavorites -> Box(Modifier.size(size).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Icon(painterResource(ArcticIcons.FavoriteFilled), null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(size * 0.42f))
+        }
+        p.artUris.size < 4 -> TrackArt(p.artUris.firstOrNull(), size)
+        else -> Column(Modifier.size(size).clip(MaterialTheme.shapes.small)) {
+            p.artUris.take(4).chunked(2).forEach { row -> Row { row.forEach { TrackArt(it, size / 2, shape = RectangleShape) } } }
+        }
+    }
+}
+
 /** Capa que ocupa o espaço dado por [modifier]; [loadSize] define a resolução carregada. */
 @Composable
-fun CoverBox(uri: String?, loadSize: Dp, modifier: Modifier, shape: Shape) {
+fun CoverBox(
+    uri: String?, loadSize: Dp, modifier: Modifier, shape: Shape,
+    container: Color = MaterialTheme.colorScheme.surfaceVariant, iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val cover by rememberCover(uri, loadSize)
-    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(shape).background(container), contentAlignment = Alignment.Center) {
         val image = cover?.image
         if (image != null) {
             Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Icon(
                 painterResource(ArcticIcons.MusicNote), contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size((loadSize / 2).coerceAtMost(96.dp)),
+                tint = iconTint, modifier = Modifier.size((loadSize / 2).coerceAtMost(96.dp)),
             )
         }
     }

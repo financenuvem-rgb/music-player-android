@@ -76,11 +76,13 @@
     <string name="tab_playlists">Listas</string>
     <string name="tab_diagnostics">Diagnóstico</string>
 
-    <string name="home_continue">Continuar ouvindo</string>
+    <string name="home_play_all">Tocar tudo</string>
+    <string name="home_my_playlists">Minhas listas</string>
+    <string name="mix_recent">Recentes</string>
+    <string name="mix_new">Novas</string>
+    <string name="mix_top">Mais tocadas</string>
+    <string name="detail_empty">Nada por aqui ainda.</string>
     <string name="home_playing">Tocando agora</string>
-    <string name="home_resume">Retomar</string>
-    <string name="queue_position">Faixa %1$d de %2$d</string>
-    <string name="shelf_recently_played">Tocadas recentemente</string>
     <string name="shelf_recently_added">Adicionadas recentemente</string>
 
     <string name="library_scanning">Procurando músicas no aparelho…</string>
@@ -114,6 +116,8 @@
 
     <string name="playlist_favorites">Favoritos</string>
     <string name="playlist_new">Nova lista</string>
+    <string name="playlist_new_hint">Escolha as músicas que quer ouvir</string>
+    <string name="playlist_play">Tocar %1$s</string>
     <string name="playlist_name">Nome da lista</string>
     <string name="playlist_name_taken">Já existe uma lista com esse nome.</string>
     <string name="playlist_create">Criar</string>
@@ -132,10 +136,6 @@
     <plurals name="playlist_add_selected">
         <item quantity="one">Adicionar %d música</item>
         <item quantity="other">Adicionar %d músicas</item>
-    </plurals>
-    <plurals name="playlist_count">
-        <item quantity="one">%d lista</item>
-        <item quantity="other">%d listas</item>
     </plurals>
 
     <string name="timer_title">Timer</string>

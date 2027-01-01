@@ -2,12 +2,14 @@ package com.musicplayer.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -66,19 +68,56 @@ fun PlaylistsScreen(vm: LibraryViewModel) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = Spacing.s)) {
-        item { ScreenTitle(stringResource(R.string.tab_playlists)) }
-        item { ListHeader(pluralStringResource(R.plurals.playlist_count, playlists.size, playlists.size)) }
-        item { MediaRow(stringResource(R.string.playlist_new), "", onClick = { creating = true }, icon = ArcticIcons.Add) }
-        items(playlists, key = { it.id }) { p -> PlaylistRow(p) { vm.openPlaylist(p.id) } }
+        item { ScreenTitle(stringResource(R.string.tab_playlists)) { SmallIconButton(ArcticIcons.Add, stringResource(R.string.playlist_new), { creating = true }) } }
+        items(playlists, key = { it.id }) { p -> PlaylistRow(p, { vm.openPlaylist(p.id) }) { vm.playPlaylist(p.id) } }
+        item { NewPlaylistRow { creating = true } }
     }
-    if (creating) PlaylistNameDialog(R.string.playlist_new, R.string.playlist_create, "", playlists, { creating = false }, vm::createPlaylist)
+    if (creating) NewPlaylistDialog(playlists, vm) { creating = false }
 }
 
 @Composable
-private fun PlaylistRow(p: PlaylistSummary, onClick: () -> Unit) = MediaRow(
-    p.label(), pluralStringResource(R.plurals.track_count, p.trackCount, p.trackCount), onClick = onClick, artUri = p.artUri,
-    icon = if (p.isFavorites) ArcticIcons.FavoriteFilled else if (p.artUri == null) ArcticIcons.Queue else null,
+internal fun NewPlaylistDialog(playlists: List<PlaylistSummary>, vm: LibraryViewModel, onDismiss: () -> Unit) =
+    PlaylistNameDialog(R.string.playlist_new, R.string.playlist_create, "", playlists, onDismiss, vm::createPlaylist)
+
+@Composable
+private fun PlaylistSummary.info(): String {
+    val count = pluralStringResource(R.plurals.track_count, trackCount, trackCount)
+    return if (trackCount == 0) count else "$count · ${durationText(durationMs)}"
+}
+
+@Composable
+private fun PlaylistRow(p: PlaylistSummary, onClick: () -> Unit, onPlay: () -> Unit) {
+    val label = p.label()
+    LargeRow(label, p.info(), onClick, { PlaylistCover(p, 64.dp) }) {
+        if (p.trackCount > 0) SmallIconButton(ArcticIcons.Play, stringResource(R.string.playlist_play, label), onPlay)
+    }
+}
+
+/** Convite para criar uma lista; aparece também no Início enquanto não há nenhuma. */
+@Composable
+internal fun NewPlaylistRow(onClick: () -> Unit) = LargeRow(
+    stringResource(R.string.playlist_new), stringResource(R.string.playlist_new_hint), onClick,
+    {
+        Box(Modifier.size(64.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+            Icon(painterResource(ArcticIcons.Add), null, tint = MaterialTheme.colorScheme.onBackground)
+        }
+    },
 )
+
+@Composable
+private fun LargeRow(title: String, subtitle: String, onClick: () -> Unit, cover: @Composable () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(start = ScreenEdge, end = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        cover()
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        trailing()
+    }
+}
 
 @Composable
 fun PlaylistScreen(id: Long, now: NowPlaying, vm: LibraryViewModel, covered: Boolean) {
@@ -103,27 +142,27 @@ fun PlaylistScreen(id: Long, now: NowPlaying, vm: LibraryViewModel, covered: Boo
                     if (playlist != null && !playlist.isFavorites) PlaylistMenu(playlist, playlists, vm)
                 }
                 Row(Modifier.padding(horizontal = ScreenEdge), verticalAlignment = Alignment.CenterVertically) {
-                    TrackArt(playlist?.artUri, 96.dp, shape = MaterialTheme.shapes.medium)
+                    if (playlist != null) PlaylistCover(playlist, 104.dp) else Spacer(Modifier.size(104.dp))
                     Column(Modifier.padding(start = Spacing.m)) {
                         Text(
                             playlist?.label().orEmpty(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
                         )
                         Text(
-                            pluralStringResource(R.plurals.track_count, current.size, current.size),
+                            playlist?.info().orEmpty(),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 if (tracks.isNotEmpty()) {
-                    Row(Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         PillButton(stringResource(R.string.cd_play), { vm.play(tracks, 0) }, Modifier.weight(1f), ArcticIcons.Play, primary = true)
                         PillButton(stringResource(R.string.action_shuffle_all), { vm.shuffleAll(tracks) }, Modifier.weight(1f), ArcticIcons.Shuffle)
                     }
                 }
                 PillButton(
                     stringResource(R.string.playlist_add_songs), { picking = true },
-                    Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = Spacing.m), ArcticIcons.Add, primary = entries != null && tracks.isEmpty(),
+                    Modifier.fillMaxWidth().padding(start = ScreenEdge, end = ScreenEdge, top = Spacing.s, bottom = Spacing.m), ArcticIcons.Add, primary = entries != null && tracks.isEmpty(),
                 )
                 if (entries != null && tracks.isEmpty()) {
                     EmptyState(stringResource(if (playlist?.isFavorites == true) R.string.favorites_empty else R.string.playlist_empty))
@@ -229,7 +268,7 @@ private fun DialogRow(text: String, icon: Int, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = Spacing.s),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
-        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurface)
         Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -257,10 +296,10 @@ private fun SongPicker(vm: LibraryViewModel, present: Set<Long>, covered: Boolea
                 val on = t.id in chosen
                 Row(
                     Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { chosen = if (it) chosen + t.id else chosen - t.id }
-                        .heightIn(min = 64.dp).padding(start = ScreenEdge, end = Spacing.m),
+                        .heightIn(min = 66.dp).padding(start = ScreenEdge, end = Spacing.m),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TrackArt(t.uri, 48.dp)
+                    TrackArt(t.uri, 52.dp, shape = MaterialTheme.shapes.extraSmall)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(t.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val artist = t.artist

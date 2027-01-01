@@ -3,33 +3,31 @@ package com.musicplayer.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,76 +35,114 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
 import com.musicplayer.core.designsystem.icon.ArcticIcons
-import com.musicplayer.core.designsystem.theme.CoverTones
 import com.musicplayer.core.designsystem.theme.Spacing
 import com.musicplayer.core.designsystem.theme.TouchTarget
-import com.musicplayer.core.model.AlbumSummary
-import com.musicplayer.core.playback.NowPlaying
 
+private class Shortcut(val label: Int, val icon: Int, val count: Int, val onClick: () -> Unit)
+
+/** Atalhos com contagem, listas do usuário e álbuns novos. */
 @Composable
-fun HomeScreen(vm: LibraryViewModel, now: NowPlaying, artUri: String?, onOpenPlayer: () -> Unit) {
-    val played by vm.recentlyPlayed.collectAsStateWithLifecycle()
+fun HomeScreen(vm: LibraryViewModel, onOpenLibrary: (Int) -> Unit) {
+    val songs by vm.songs.collectAsStateWithLifecycle()
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    val playlists by vm.playlists.collectAsStateWithLifecycle()
+    val recent by vm.recentTracks.collectAsStateWithLifecycle()
+    val new by vm.newTracks.collectAsStateWithLifecycle()
+    val top by vm.topTracks.collectAsStateWithLifecycle()
     val added by vm.recentlyAdded.collectAsStateWithLifecycle()
     val indexing by vm.indexing.collectAsStateWithLifecycle()
-    LazyColumn(
-        Modifier.statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.l),
-    ) {
-        item { ScreenTitle(stringResource(R.string.tab_home)) }
-        if (now.title != null) item { ContinueCard(now, artUri, onOpenPlayer, vm::togglePlayPause) }
-        if (played.isNotEmpty()) item { Shelf(stringResource(R.string.shelf_recently_played), played, vm::openAlbum) }
-        if (added.isNotEmpty()) item { Shelf(stringResource(R.string.shelf_recently_added), added, vm::openAlbum) }
-        if (played.isEmpty() && added.isEmpty()) {
-            item { EmptyState(stringResource(if (indexing) R.string.library_scanning else R.string.library_empty)) }
-        }
-    }
-}
-
-/** Parte do cartão ocupada pelo texto. */
-private const val TEXT_SHARE = 0.56f
-
-@Composable
-private fun ContinueCard(now: NowPlaying, artUri: String?, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val cover by rememberCover(artUri, 176.dp)
-    val tones = cover?.tones ?: CoverTones.Default
-    val secondary = Color(CoverTones.onDeepSecondary)
-    // O texto define a altura; a capa só preenche o que sobra, qualquer que seja o tamanho da imagem.
-    Box(Modifier.padding(horizontal = ScreenEdge).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Color(tones.deep)).clickable(onClick = onOpen)) {
-        CoverBox(artUri, 176.dp, Modifier.matchParentSize().wrapContentWidth(Alignment.End).fillMaxWidth(1f - TEXT_SHARE), RectangleShape)
-        Column(Modifier.fillMaxWidth(TEXT_SHARE).heightIn(min = 200.dp).padding(ScreenEdge)) {
-            Text(stringResource(if (now.isPlaying) R.string.home_playing else R.string.home_continue), style = MaterialTheme.typography.labelMedium, color = secondary)
-            Spacer(Modifier.height(6.dp))
-            Text(now.album ?: now.title.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = Color(CoverTones.onDeep), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(Spacing.xs))
-            Text(
-                if (now.shuffle || now.queueSize < 2) now.title.orEmpty() else stringResource(R.string.queue_position, now.queueIndex + 1, now.queueSize),
-                style = MaterialTheme.typography.bodySmall, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(Spacing.l))
-            Row(
-                Modifier.clip(CircleShape).background(Color(tones.accent)).clickable(role = Role.Button, onClick = onToggle)
-                    .heightIn(min = TouchTarget.min).padding(start = 12.dp, end = 18.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(painterResource(if (now.isPlaying) ArcticIcons.Pause else ArcticIcons.Play), null, tint = Color(CoverTones.onAccent))
-                Text(stringResource(if (now.isPlaying) R.string.cd_pause else R.string.home_resume), style = MaterialTheme.typography.labelLarge, color = Color(CoverTones.onAccent), maxLines = 1)
+    var creating by rememberSaveable { mutableStateOf(false) }
+    val favorites = playlists.firstOrNull { it.isFavorites }
+    val mine = playlists.filterNot { it.isFavorites }
+    val shortcuts = listOf(
+        Shortcut(R.string.tab_songs, ArcticIcons.MusicNote, songs.tracks.size) { onOpenLibrary(LIBRARY_SONGS) },
+        Shortcut(R.string.tab_folders, ArcticIcons.Folder, folders.size) { onOpenLibrary(LIBRARY_FOLDERS) },
+        Shortcut(R.string.playlist_favorites, ArcticIcons.Favorite, favorites?.trackCount ?: 0) { favorites?.let { vm.openPlaylist(it.id) } },
+        Shortcut(R.string.mix_recent, ArcticIcons.History, recent.size) { vm.openMix(R.string.mix_recent, recent) },
+        Shortcut(R.string.mix_new, ArcticIcons.LibraryAdd, new.size) { vm.openMix(R.string.mix_new, new) },
+        Shortcut(R.string.mix_top, ArcticIcons.Trending, top.size) { vm.openMix(R.string.mix_top, top) },
+    )
+    LazyColumn(Modifier.statusBarsPadding(), contentPadding = PaddingValues(bottom = Spacing.l)) {
+        item {
+            ScreenTitle(stringResource(R.string.tab_home)) {
+                if (songs.tracks.isNotEmpty()) PlayAllButton { vm.shuffleAll(songs.tracks) }
             }
         }
-    }
-}
-
-@Composable
-private fun Shelf(title: String, albums: List<AlbumSummary>, onOpen: (AlbumSummary) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle(title, Modifier.padding(horizontal = ScreenEdge))
-        LazyRow(contentPadding = PaddingValues(horizontal = ScreenEdge), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(albums, key = { it.key }) { a ->
-                Column(Modifier.width(140.dp).clip(MaterialTheme.shapes.medium).clickable { onOpen(a) }) {
-                    TrackArt(a.artUri, 140.dp, shape = MaterialTheme.shapes.medium)
-                    Text(a.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, top = Spacing.s))
-                    Text(a.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs, end = Spacing.xs, bottom = Spacing.s))
+        item {
+            Column(Modifier.padding(horizontal = ScreenEdge), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                shortcuts.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) { row.forEach { ShortcutTile(it, Modifier.weight(1f)) } }
                 }
             }
         }
+        if (songs.tracks.isEmpty()) item { EmptyState(stringResource(if (indexing) R.string.library_scanning else R.string.library_empty)) }
+        item {
+            ShelfHeader(stringResource(R.string.home_my_playlists)) {
+                if (mine.isNotEmpty()) SmallIconButton(ArcticIcons.Add, stringResource(R.string.playlist_new), { creating = true })
+            }
+        }
+        item {
+            if (mine.isEmpty()) {
+                NewPlaylistRow { creating = true }
+            } else {
+                LazyRow(contentPadding = PaddingValues(horizontal = ScreenEdge), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(mine, key = { it.id }) { p ->
+                        ShelfItem(p.name, pluralStringResource(R.plurals.track_count, p.trackCount, p.trackCount), 118, { vm.openPlaylist(p.id) }) { PlaylistCover(p, 118.dp) }
+                    }
+                }
+            }
+        }
+        if (added.isNotEmpty()) {
+            item { ShelfHeader(stringResource(R.string.shelf_recently_added)) }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = ScreenEdge), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(added, key = { it.key }) { a -> ShelfItem(a.name, a.artist.orEmpty(), 148, { vm.openAlbum(a) }) { TrackArt(a.artUri, 148.dp) } }
+                }
+            }
+        }
+    }
+    if (creating) NewPlaylistDialog(playlists, vm) { creating = false }
+}
+
+@Composable
+private fun PlayAllButton(onClick: () -> Unit) {
+    Row(
+        Modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick).heightIn(min = TouchTarget.min).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(painterResource(ArcticIcons.Shuffle), null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.home_play_all), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ShortcutTile(s: Shortcut, modifier: Modifier) {
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surface).clickable(role = Role.Button, onClick = s.onClick)
+            .heightIn(min = 92.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(s.count.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
+            Icon(painterResource(s.icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(stringResource(s.label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun ShelfHeader(title: String, action: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = Spacing.s, top = Spacing.m).heightIn(min = TouchTarget.min), verticalAlignment = Alignment.CenterVertically) {
+        SectionTitle(title, Modifier.weight(1f))
+        action()
+    }
+}
+
+@Composable
+private fun ShelfItem(title: String, subtitle: String, width: Int, onClick: () -> Unit, cover: @Composable () -> Unit) {
+    Column(Modifier.width(width.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onClick)) {
+        cover()
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Spacing.s))
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

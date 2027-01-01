@@ -20,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,7 +74,7 @@ fun QueueScreen(vm: LibraryViewModel, now: NowPlaying, onBack: () -> Unit) {
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (upcoming.isNotEmpty()) PillButton(stringResource(R.string.queue_clear), vm::clearUpcoming, Modifier.weight(1f))
             PillButton(
                 stringResource(R.string.queue_save), { vm.askPlaylist((listOf(now.trackId) + upcoming.map { it.trackId }).mapNotNull { id -> id?.let { tracks[it] } }) },
@@ -86,18 +86,19 @@ fun QueueScreen(vm: LibraryViewModel, now: NowPlaying, onBack: () -> Unit) {
 
 @Composable
 private fun CurrentCard(now: NowPlaying, artUri: String?, onToggle: () -> Unit) {
-    val content = MaterialTheme.colorScheme.onPrimary
+    val content = MaterialTheme.colorScheme.onBackground
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary).padding(12.dp),
+        Modifier.fillMaxWidth().padding(start = ScreenEdge, end = Spacing.s, top = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TrackArt(artUri, 72.dp, shape = MaterialTheme.shapes.small)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelMedium, color = content)
-            Text(now.title.orEmpty(), style = MaterialTheme.typography.titleLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.home_playing), style = MaterialTheme.typography.labelMedium, color = secondary)
+            Text(now.title.orEmpty(), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val artist = now.artist
-            if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodyMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!artist.isNullOrBlank()) Text(artist, style = MaterialTheme.typography.bodyMedium, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        PlayPauseButton(now.isPlaying, onToggle, 56, MaterialTheme.colorScheme.primary, content)
+        PlayPauseButton(now.isPlaying, onToggle, 56, Color.Transparent, content)
     }
 }
