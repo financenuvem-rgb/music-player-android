@@ -1,5 +1,10 @@
 package com.musicplayer.app.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
+import com.musicplayer.core.data.LyricsLookup
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.ArcticTheme
 import com.musicplayer.core.designsystem.theme.CoverTones
@@ -112,7 +119,10 @@ fun LyricsScreen(library: LibraryViewModel, now: NowPlaying, track: Track?, acti
                     when {
                         lyrics != null && lyrics.synced -> RunningLyrics(lyrics, colors, vm, library::seekTo, Modifier.weight(1f))
                         lyrics != null -> PlainLyrics(lyrics, colors, vm::startSync, Modifier.weight(1f))
-                        ui.trackId != null -> NoLyrics(ui.trackId!!, now.title.orEmpty(), colors, vm, Modifier.weight(1f))
+                        ui.trackId != null -> {
+                            val prefs by library.prefs.collectAsStateWithLifecycle()
+                            NoLyrics(ui, ui.trackId!!, now, prefs.onlineLyrics, colors, vm, Modifier.weight(1f))
+                        }
                         else -> Spacer(Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = Spacing.s, bottom = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
@@ -181,13 +191,37 @@ private fun LyricsMenu(ui: LyricsUi, title: String, vm: LyricsViewModel, tint: C
     if (deleting) ConfirmDialog(R.string.lyrics_delete_question, R.string.lyrics_delete, R.string.playlist_cancel, onDismiss = { deleting = false }, onConfirm = vm::delete)
 }
 
+/** O Letras não oferece acesso para aplicativos: o app só abre a busca do site no navegador. */
+private fun openLetras(context: Context, now: NowPlaying) {
+    val url = Uri.parse("https://www.letras.mus.br/").buildUpon().appendQueryParameter("q", listOfNotNull(now.title, now.artist).joinToString(" ")).build()
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.lyrics_no_browser, Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
-private fun NoLyrics(trackId: Long, title: String, colors: PlayerColors, vm: LyricsViewModel, modifier: Modifier) {
+private fun NoLyrics(ui: LyricsUi, trackId: Long, now: NowPlaying, online: Boolean, colors: PlayerColors, vm: LyricsViewModel, modifier: Modifier) {
     val pick = rememberFilePicker(vm)
+    val context = LocalContext.current
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenEdge), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        if (ui.lookup == LyricsLookup.SEARCHING || vm.retrying == trackId) {
+            Text(stringResource(R.string.lyrics_online_searching), style = MaterialTheme.typography.headlineSmall, color = colors.content)
+            return@Column
+        }
         Text(stringResource(R.string.lyrics_empty), style = MaterialTheme.typography.headlineSmall, color = colors.content)
+        when (ui.lookup) {
+            LyricsLookup.NOT_FOUND -> Text(stringResource(R.string.lyrics_online_missing), style = MaterialTheme.typography.bodyMedium, color = colors.content)
+            LyricsLookup.FAILED -> Text(stringResource(R.string.lyrics_online_failed), style = MaterialTheme.typography.bodyMedium, color = colors.content)
+            else -> Unit
+        }
         Text(stringResource(R.string.lyrics_empty_hint), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
-        PillButton(stringResource(R.string.lyrics_write), { vm.edit(title) }, Modifier.fillMaxWidth(), primary = true)
+        if (online && ui.lookup != LyricsLookup.NOT_FOUND) {
+            PillButton(stringResource(R.string.lyrics_online_search), { vm.searchOnline(trackId) }, Modifier.fillMaxWidth(), ArcticIcons.Search)
+        }
+        PillButton(stringResource(R.string.lyrics_write), { vm.edit(now.title.orEmpty()) }, Modifier.fillMaxWidth(), primary = true)
+        PillButton(stringResource(R.string.lyrics_browser), { openLetras(context, now) }, Modifier.fillMaxWidth())
         PillButton(stringResource(R.string.lyrics_open_file), { pick(trackId) }, Modifier.fillMaxWidth())
     }
 }

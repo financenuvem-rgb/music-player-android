@@ -66,6 +66,7 @@ class PreferencesMigrations(private val steps: Map<Int, (JsonObject) -> JsonObje
     companion object {
         /** 1→2 (F2): só campos novos com padrão (layout do player, ordenação, grade de álbuns). */
         /** 2→3: só o campo novo de agitar para trocar, com padrão desligado. */
-        val DEFAULT = PreferencesMigrations(mapOf(1 to { it }, 2 to { it }))
+        /** 3→4: só o campo novo da busca de letras, com padrão ligado. */
+        val DEFAULT = PreferencesMigrations(mapOf(1 to { it }, 2 to { it }, 3 to { it }))
     }
 }

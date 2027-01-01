@@ -93,13 +93,14 @@ class ScreensTest {
 
     @Before fun setUp() {
         hilt.inject()
-        runBlocking { repository.index(force = true) }
+        // Os testes não consultam o serviço de letras.
+        runBlocking { preferences.setOnlineLyrics(false); repository.index(force = true) }
     }
 
     @After fun tearDown() {
         instrumentation.runOnMainSync { playback.clearUpcoming(); if (playback.state.value.isPlaying) playback.togglePlayPause() }
         runBlocking { userData.playlists.first().filterNot { it.isFavorites }.forEach { userData.deletePlaylist(it.id) } }
-        runBlocking { preferences.setThemeMode(ThemeMode.SYSTEM); preferences.setPlayerLayout(PlayerLayout.CLASSIC); preferences.setShakeAction(ShakeAction.OFF); background.clear() }
+        runBlocking { preferences.setThemeMode(ThemeMode.SYSTEM); preferences.setPlayerLayout(PlayerLayout.CLASSIC); preferences.setShakeAction(ShakeAction.OFF); preferences.setOnlineLyrics(true); background.clear() }
     }
 
     private fun waitText(text: String) = compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
@@ -298,10 +299,10 @@ class ScreensTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Marcar").fetchSemanticsNodes().isEmpty() }
 
         val id = playback.state.value.trackId!!
-        compose.waitUntil(10_000) { runBlocking { lyrics.lyrics(id).first()?.lyrics?.synced == true } }
-        val saved = runBlocking { lyrics.lyrics(id).first()!! }
+        compose.waitUntil(10_000) { runBlocking { lyrics.lyrics(id).first().lyrics?.synced == true } }
+        val saved = runBlocking { lyrics.lyrics(id).first() }
         assertThat(saved.saved).isTrue()
-        assertThat(saved.lyrics.lines.map { it.text }).containsExactly("[Refrão]", "O barco vai", "levando o mar", "", "no fim da tarde").inOrder()
+        assertThat(saved.lyrics!!.lines.map { it.text }).containsExactly("[Refrão]", "O barco vai", "levando o mar", "", "no fim da tarde").inOrder()
         // A repetição usada durante a marcação volta ao que era.
         compose.waitUntil(5_000) { playback.state.value.repeatMode == com.musicplayer.core.model.RepeatMode.OFF }
         // O último verso é o atual; tocar no primeiro leva a música até ele.

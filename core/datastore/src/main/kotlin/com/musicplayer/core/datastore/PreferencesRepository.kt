@@ -38,6 +38,8 @@ class PreferencesRepository @Inject constructor(
 
     suspend fun setShakeAction(action: ShakeAction) = store.updateData { it.copy(shakeAction = action) }
 
+    suspend fun setOnlineLyrics(on: Boolean) = store.updateData { it.copy(onlineLyrics = on) }
+
     suspend fun setEqEngine(engine: EqEngineType) = store.updateData { it.copy(eqEngine = engine) }
 
     suspend fun setEqPreset(id: Long) = store.updateData { it.copy(eqPresetId = id) }

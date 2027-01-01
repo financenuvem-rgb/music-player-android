@@ -28,8 +28,10 @@ data class UserPreferences(
     val albumsAsGrid: Boolean = true,
     /** Desligado por padrão: no carro ou correndo, um tranco poderia trocar a música sem querer. */
     val shakeAction: ShakeAction = ShakeAction.OFF,
+    /** Única função que usa a internet: envia título, artista e duração da música com a letra aberta. */
+    val onlineLyrics: Boolean = true,
 ) {
     companion object {
-        const val CURRENT_SCHEMA = 3
+        const val CURRENT_SCHEMA = 4
     }
 }

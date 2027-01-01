@@ -63,7 +63,7 @@
 
     <!-- Telas da F2 -->
     <string name="welcome_title">Suas músicas, offline</string>
-    <string name="welcome_text">O app precisa de acesso às músicas do aparelho para montar a biblioteca. Nada sai do celular. Se o pedido não aparecer, libere em Configurações do Android, Apps, Permissões.</string>
+    <string name="welcome_text">O app precisa de acesso às músicas do aparelho para montar a biblioteca. Suas músicas não saem do celular. Se o pedido não aparecer, libere em Configurações do Android, Apps, Permissões.</string>
     <string name="tab_home">Início</string>
     <string name="tab_library">Biblioteca</string>
     <string name="tab_search">Busca</string>
@@ -193,7 +193,7 @@
 
     <string name="lyrics_title">Letra</string>
     <string name="lyrics_empty">Esta música ainda não tem letra.</string>
-    <string name="lyrics_empty_hint">Cole o texto e depois marque o tempo de cada verso tocando na tela. Se você tiver o arquivo .lrc da música, a letra já vem com os tempos.</string>
+    <string name="lyrics_empty_hint">Cole a letra com os tempos (formato LRC) e ela passa sozinha. Com texto simples, você marca o tempo de cada verso tocando na tela.</string>
     <string name="lyrics_write">Colar letra</string>
     <string name="lyrics_open_file">Abrir arquivo .lrc</string>
     <string name="lyrics_edit">Editar letra</string>
@@ -217,6 +217,16 @@
     <string name="lyrics_discard">Descartar</string>
     <string name="lyrics_continue">Continuar</string>
     <string name="lyrics_file_failed">Não encontrei letra nesse arquivo.</string>
+    <string name="lyrics_online_searching">Buscando a letra…</string>
+    <string name="lyrics_online_search">Buscar na internet</string>
+    <string name="lyrics_online_missing">Não encontrei esta música no LRCLIB.</string>
+    <string name="lyrics_online_failed">Não consegui buscar agora. Confira a internet e tente de novo.</string>
+    <string name="lyrics_browser">Procurar no Letras</string>
+    <string name="lyrics_no_browser">Nenhum navegador instalado.</string>
+    <string name="settings_lyrics">Buscar letras na internet</string>
+    <string name="lyrics_online_on">Ligado</string>
+    <string name="lyrics_online_off">Desligado</string>
+    <string name="settings_lyrics_hint">Ao abrir a letra de uma música que não tem, o app envia o título, o artista e a duração ao LRCLIB (lrclib.net) e guarda a letra no celular. Nada mais usa a internet.</string>
     <string name="lyrics_options">Opções da letra</string>
 
     <string name="cd_back">Voltar</string>

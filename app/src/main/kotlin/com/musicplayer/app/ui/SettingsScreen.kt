@@ -59,6 +59,10 @@ fun SettingsScreen(vm: LibraryViewModel, onOpenDiagnostics: () -> Unit) {
             )
             Text(stringResource(R.string.settings_shake_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Setting(stringResource(R.string.settings_lyrics)) {
+            Segmented(listOf(true to stringResource(R.string.lyrics_online_on), false to stringResource(R.string.lyrics_online_off)), prefs.onlineLyrics, vm::setOnlineLyrics)
+            Text(stringResource(R.string.settings_lyrics_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Column {
             MediaRow(
                 stringResource(R.string.settings_rescan), stringResource(if (indexing) R.string.library_indexing else R.string.settings_rescan_hint),

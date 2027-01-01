@@ -262,6 +262,7 @@ class LibraryViewModel @Inject constructor(
     fun setTheme(mode: ThemeMode) { viewModelScope.launch { preferences.setThemeMode(mode) } }
     fun setPlayerLayout(layout: PlayerLayout) { viewModelScope.launch { preferences.setPlayerLayout(layout) } }
     fun setShakeAction(action: ShakeAction) { viewModelScope.launch { preferences.setShakeAction(action) } }
+    fun setOnlineLyrics(on: Boolean) { viewModelScope.launch { preferences.setOnlineLyrics(on) } }
     fun setPhoto(uri: Uri) {
         viewModelScope.launch { if (!background.set(uri)) Toast.makeText(context, R.string.photo_failed, Toast.LENGTH_SHORT).show() }
     }

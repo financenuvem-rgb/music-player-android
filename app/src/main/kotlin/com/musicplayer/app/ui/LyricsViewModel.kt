@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.musicplayer.app.R
+import com.musicplayer.core.data.LyricsLookup
 import com.musicplayer.core.data.LyricsRepository
 import com.musicplayer.core.model.Lyrics
 import com.musicplayer.core.model.LyricsSync
@@ -33,7 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Letra da faixa atual. [trackId] nulo enquanto carrega. */
-data class LyricsUi(val trackId: Long? = null, val lyrics: Lyrics? = null, val saved: Boolean = false)
+data class LyricsUi(val trackId: Long? = null, val lyrics: Lyrics? = null, val saved: Boolean = false, val lookup: LyricsLookup = LyricsLookup.IDLE)
 
 /** Edição aberta. Fica presa à faixa em que começou, mesmo que a música mude. */
 data class LyricsDraft(val trackId: Long, val title: String, val original: Lyrics?, val text: String) {
@@ -54,12 +55,26 @@ class LyricsViewModel @Inject constructor(
 
     val ui: StateFlow<LyricsUi> = trackId.flatMapLatest { id ->
         if (id == null) flowOf(LyricsUi())
-        else repository.lyrics(id).map { LyricsUi(id, it?.lyrics, it?.saved == true) }.onStart { emit(LyricsUi()) }
+        else repository.lyrics(id).map { LyricsUi(id, it.lyrics, it.saved, it.lookup) }.onStart { emit(LyricsUi()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsUi())
 
     /** Verso atual, conferido dez vezes por segundo só com a tela da letra aberta. */
     val line: StateFlow<Int> = combine(ui, flow { while (true) { emit(playback.positionMs()); delay(100) } }) { u, at -> u.lyrics?.indexAt(at) ?: -1 }
         .distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(), -1)
+
+    /** Busca pedida no botão; nulo quando não há. */
+    var retrying by mutableStateOf<Long?>(null)
+        private set
+
+    fun searchOnline(trackId: Long) {
+        if (retrying != null) return
+        retrying = trackId
+        viewModelScope.launch {
+            val result = try { repository.retry(trackId) } finally { retrying = null }
+            if (result == LyricsLookup.NOT_FOUND) toast(R.string.lyrics_online_missing)
+            if (result == LyricsLookup.FAILED) toast(R.string.lyrics_online_failed)
+        }
+    }
 
     var draft by mutableStateOf<LyricsDraft?>(null)
         private set
