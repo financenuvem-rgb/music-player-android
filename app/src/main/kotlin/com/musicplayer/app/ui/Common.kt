@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.musicplayer.app.R
 import com.musicplayer.core.designsystem.icon.ArcticIcons
 import com.musicplayer.core.designsystem.theme.Spacing
@@ -135,7 +136,8 @@ fun TrackMenu(track: Track, vm: LibraryViewModel, tint: Color = MaterialTheme.co
                 DropdownMenuItem(text = { Text(stringResource(text), style = MaterialTheme.typography.labelLarge) }, onClick = { open = false; run() })
             if (queueActions) {
                 // No aleatório o player sorteia a posição, então "tocar a seguir" não seria verdade.
-                if (!vm.nowPlaying.value.shuffle) action(R.string.action_play_next) { vm.playNext(track) }
+                val now by vm.nowPlaying.collectAsStateWithLifecycle()
+                if (!now.shuffle) action(R.string.action_play_next) { vm.playNext(track) }
                 action(R.string.action_add_to_queue) { vm.addToQueue(track) }
             }
             if (!track.album.isNullOrBlank()) action(R.string.action_go_to_album) { vm.openAlbumOf(track); onNavigate() }
