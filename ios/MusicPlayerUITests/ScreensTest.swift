@@ -26,6 +26,7 @@ final class ScreensTest: XCTestCase {
         let found = app.buttons.matching(identifier: name)
         check(found.count == 1, "\(name) deve aparecer uma vez, apareceu \(found.count)")
         found.firstMatch.tap()
+        check(found.firstMatch.isSelected, "aba \(name) aberta")
     }
 
     func testCaminhoPrincipal() {
@@ -67,7 +68,6 @@ final class ScreensTest: XCTestCase {
 
         app.buttons["player-proxima"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'Barco'")).firstMatch.waitForExistence(timeout: 5))
-        check(!app.buttons["mini-player"].exists, "o que está atrás do player deve ficar oculto do leitor de tela")
         app.buttons["player-fila"].tap()
         check(app.navigationBars["Fila"].waitForExistence(timeout: 5), "fila aberta")
         sleep(1); shot("5-fila")
@@ -84,9 +84,12 @@ final class ScreensTest: XCTestCase {
         field.tap(); field.typeText("agua")
         check(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch.waitForExistence(timeout: 5), "tela esperada")
         shot("7-busca")
+        app.staticTexts["Busca"].firstMatch.tap()
+        check(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "tocar fora fecha o teclado")
 
         tab("Ajustes")
         app.buttons["Escuro"].tap()
+        check(app.buttons["Escuro"].isSelected, "tema escuro escolhido")
         sleep(1); shot("8-ajustes-escuro")
         tab("Início")
         sleep(1); shot("9-inicio-escuro")

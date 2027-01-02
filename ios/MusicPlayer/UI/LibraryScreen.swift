@@ -99,7 +99,7 @@ struct GroupScreen: View {
         let tracks = now?.tracks ?? []
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                CoverView(track: tracks.first, points: 400).frame(height: 280).padding(.bottom, screenEdge)
+                CoverView(track: tracks.first, points: 400).frame(height: 340).padding(.bottom, screenEdge)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(group.name).text(.display).lineLimit(3).accessibilityAddTraits(.isHeader)
                     Text([now?.artist, songCount(tracks.count), tracks.isEmpty ? nil : longDuration(tracks.reduce(0) { $0 + $1.duration })].compactMap { $0 }.joined(separator: " · "))
@@ -114,6 +114,7 @@ struct GroupScreen: View {
                 ForEach(Array(tracks.enumerated()), id: \.element.id) { i, t in TrackRow(track: t) { player.play(tracks, at: i) } }
             }.padding(.bottom, 16)
         }
+        .ignoresSafeArea(edges: .top) // a capa vai até o topo, atrás do botão de voltar
         .background(Ink.background).navigationBarTitleDisplayMode(.inline).tint(Ink.text)
     }
 }
@@ -129,7 +130,7 @@ struct SearchScreen: View {
             ScreenTitle(text: "Busca")
             HStack(spacing: 12) {
                 Icon("search").foregroundStyle(Ink.secondary)
-                TextField("Título, artista ou álbum", text: $query).text(.rowTitle).focused($focused).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
+                TextField("Busca", text: $query, prompt: Text("Título, artista ou álbum").foregroundStyle(Ink.secondary)).text(.rowTitle).focused($focused).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 if !query.isEmpty { IconButton(icon: "close", label: "Limpar busca", tint: Ink.secondary) { query = "" } }
             }
             .padding(.leading, 16).padding(.trailing, 4).frame(minHeight: 52).background(Ink.surface, in: .rect(cornerRadius: 8))
@@ -138,6 +139,8 @@ struct SearchScreen: View {
             if !TextNormalizer.normalize(query).isEmpty { results }
             Spacer(minLength: 0)
         }
+        // O teclado cobre a barra de abas: tocar fora do campo o fecha.
+        .contentShape(Rectangle()).onTapGesture { focused = false }
     }
 
     @ViewBuilder private var results: some View {
