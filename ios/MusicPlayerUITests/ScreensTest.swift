@@ -4,7 +4,15 @@ final class ScreensTest: XCTestCase {
     private let app = XCUIApplication()
     private let fixtures = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Fixtures").path
 
-    override func setUp() { continueAfterFailure = false }
+    /// Segue depois de uma falha para mostrar todas as telas numa rodada só; qualquer falha ainda reprova o teste.
+    override func setUp() { continueAfterFailure = true }
+
+    private func check(_ ok: Bool, _ what: String, line: UInt = #line) {
+        guard !ok else { return }
+        XCTFail(what, line: line)
+        print("ARVORE \(what)\n\(app.debugDescription)\nFIM-ARVORE")
+        shot("falha-\(line)")
+    }
 
     private func shot(_ name: String) {
         let image = XCUIScreen.main.screenshot()
@@ -16,11 +24,7 @@ final class ScreensTest: XCTestCase {
 
     private func tab(_ name: String) {
         let found = app.buttons.matching(identifier: name)
-        if found.count != 1 { try? app.debugDescription.write(toFile: "/tmp/telas-ios/arvore.txt", atomically: true, encoding: .utf8) }
-        // Falha o teste, mas segue para capturar as outras telas.
-        continueAfterFailure = true
-        XCTAssertEqual(found.count, 1, "\(name) aparece mais de uma vez")
-        continueAfterFailure = false
+        check(found.count == 1, "\(name) deve aparecer uma vez, apareceu \(found.count)")
         found.firstMatch.tap()
     }
 
@@ -63,21 +67,22 @@ final class ScreensTest: XCTestCase {
 
         app.buttons["player-proxima"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'Barco'")).firstMatch.waitForExistence(timeout: 5))
-        app.buttons["Fila"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Fila"].waitForExistence(timeout: 5))
+        check(!app.buttons["mini-player"].exists, "o que está atrás do player deve ficar oculto do leitor de tela")
+        app.buttons["player-fila"].tap()
+        check(app.navigationBars["Fila"].waitForExistence(timeout: 5), "fila aberta")
         sleep(1); shot("5-fila")
         app.buttons["Fechar"].tap()
         app.buttons["Fechar player"].tap()
 
         app.buttons["Álbuns"].firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Maré Alta'")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Aleatório"].firstMatch.waitForExistence(timeout: 5))
+        check(app.buttons["Aleatório"].firstMatch.waitForExistence(timeout: 5), "tela esperada")
         sleep(1); shot("6-album")
 
         tab("Busca")
         let field = app.textFields.firstMatch
         field.tap(); field.typeText("agua")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch.waitForExistence(timeout: 5))
+        check(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch.waitForExistence(timeout: 5), "tela esperada")
         shot("7-busca")
 
         tab("Ajustes")

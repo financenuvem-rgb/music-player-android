@@ -82,7 +82,7 @@ struct PlayerScreen: View {
             }
             Button(action: onQueue) {
                 HStack(spacing: 8) { Icon("queue"); Text("Fila").text(.button, Ink.onPlayer) }.foregroundStyle(Ink.onPlayer).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.plain).accessibilityIdentifier("player-fila")
         }
     }
 
