@@ -49,12 +49,37 @@ enum TagReader {
         let items = (try? await AVURLAsset(url: url).load(.commonMetadata)) ?? []
         if let art = AVMetadataItem.metadataItems(from: items, filteredByIdentifier: .commonIdentifierArtwork).first,
            let data = try? await art.load(.dataValue) { return data }
-        return withAudioFile(url) { file in
-            var data: Unmanaged<CFData>?
-            var size = UInt32(MemoryLayout.size(ofValue: data))
-            guard AudioFileGetProperty(file, kAudioFilePropertyAlbumArtwork, &size, &data) == noErr else { return nil }
-            return data?.takeRetainedValue() as Data?
+        return flacCover(url)
+    }
+
+    /// O iPhone não entrega a capa do FLAC: ela fica no bloco 6 do começo do arquivo.
+    private static func flacCover(_ url: URL) -> Data? {
+        guard let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        func read(_ n: Int) -> Data? { (try? file.read(upToCount: n)).flatMap { $0.count == n ? $0 : nil } }
+        func int(_ d: Data) -> Int { d.reduce(0) { $0 << 8 | Int($1) } }
+        guard read(4) == Data("fLaC".utf8) else { return nil }
+        while let head = read(4) {
+            let size = int(head.dropFirst())
+            if head[head.startIndex] & 0x7F == 6 {
+                guard let block = read(size) else { return nil }
+                // Tipo, formato, descrição, 16 bytes de medidas e, por fim, a imagem com o tamanho na frente.
+                var at = block.startIndex + 4
+                func field() -> Data? {
+                    guard at + 4 <= block.endIndex else { return nil }
+                    let start = at + 4, end = start + int(block[at..<start])
+                    guard end <= block.endIndex else { return nil }
+                    at = end
+                    return block[start..<end]
+                }
+                guard field() != nil, field() != nil else { return nil }
+                at += 16
+                return field().map { Data($0) }
+            }
+            if head[head.startIndex] & 0x80 != 0 { return nil }
+            guard let here = try? file.offset(), (try? file.seek(toOffset: here + UInt64(size))) != nil else { return nil }
         }
+        return nil
     }
 
     private static func infoDictionary(_ url: URL) -> [String: String] {

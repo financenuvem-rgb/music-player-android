@@ -81,7 +81,7 @@ struct MediaRow<Trailing: View>: View {
                 }
                 .frame(minHeight: 66).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(highlighted ? [.isButton, .isSelected] : .isButton)
+            .buttonStyle(.plain).accessibilityAddTraits(highlighted ? [.isButton, .isSelected] : .isButton)
             trailing
         }
         .padding(.leading, screenEdge).padding(.trailing, 8)

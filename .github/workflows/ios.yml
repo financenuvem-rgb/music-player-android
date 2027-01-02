@@ -34,6 +34,11 @@ jobs:
         if: always()
         run: |
           grep -E "warning: .*swift|\.swift.*warning:|Test [Cc]ase.*(passed|failed)|Executed" /tmp/testes.log | sort -u | head -40 || true
+      - name: Telas no log
+        if: always()
+        run: |
+          cd /tmp/telas-ios && for f in *.png; do [ -f "$f" ] || continue; sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$f" --out "${f%.png}.jpg" > /dev/null; done
+          echo "TELAS:$(tar cf - *.jpg | base64)" | tr -d '\n'; echo
       - name: Telas e relatório
         if: always()
         uses: actions/upload-artifact@v4

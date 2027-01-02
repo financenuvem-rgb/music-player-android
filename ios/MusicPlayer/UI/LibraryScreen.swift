@@ -83,7 +83,7 @@ struct ArtistRow: View {
                 }
                 Spacer(minLength: 0)
             }.padding(.horizontal, screenEdge).frame(minHeight: 66).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityElement(children: .combine)
+        }.buttonStyle(.plain)
     }
 }
 

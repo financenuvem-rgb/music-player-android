@@ -41,7 +41,7 @@ struct HomeScreen: View {
                 Text(label).text(.label).lineLimit(2)
             }
             .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 92).background(Ink.surface, in: .rect(cornerRadius: 8))
-        }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+        }.buttonStyle(.plain).accessibilityAddTraits(.isButton)
     }
 
     private func shelf(_ albums: [TrackGroup]) -> some View {

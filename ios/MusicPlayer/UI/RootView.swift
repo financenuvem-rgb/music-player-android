@@ -84,7 +84,7 @@ struct RootView: View {
                     }
                     .foregroundStyle(on ? Ink.text : Ink.secondary).frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                .buttonStyle(.plain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -111,7 +111,7 @@ struct MiniPlayer: View {
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+            .buttonStyle(.plain).accessibilityAddTraits(.isButton)
             .accessibilityHint("Abrir player").accessibilityIdentifier("mini-player")
             IconButton(icon: player.isPlaying ? "pause" : "play", label: player.isPlaying ? "Pausar" : "Tocar", size: 28) { player.togglePlay() }
             IconButton(icon: "next", label: "Próxima") { player.next() }.disabled(!player.queue.hasNext).opacity(player.queue.hasNext ? 1 : 0.38)

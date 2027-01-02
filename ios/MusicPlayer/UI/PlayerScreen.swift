@@ -154,7 +154,7 @@ struct QueueScreen: View {
                             if on { Icon("playing", size: 20).foregroundStyle(Ink.accent) }
                         }.contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    .buttonStyle(.plain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
                     .listRowBackground(Ink.background).listRowSeparator(.hidden)
                 }
                 .onMove { player.moveInQueue(from: $0, to: $1) }

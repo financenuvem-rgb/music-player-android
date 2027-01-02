@@ -14,6 +14,12 @@ final class ScreensTest: XCTestCase {
         try? image.pngRepresentation.write(to: URL(filePath: "/tmp/telas-ios/\(name).png"))
     }
 
+    private func tab(_ name: String) {
+        let found = app.buttons.matching(identifier: name)
+        XCTAssertEqual(found.count, 1, found.debugDescription)
+        found.firstMatch.tap()
+    }
+
     func testCaminhoPrincipal() {
         app.launchEnvironment = ["LIMPAR": "1"]
         app.launch()
@@ -29,7 +35,7 @@ final class ScreensTest: XCTestCase {
         alert.buttons.firstMatch.tap()
         sleep(1); shot("2-inicio")
 
-        app.buttons["Biblioteca"].tap()
+        tab("Biblioteca")
         let song = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 5))
         song.tap()
@@ -64,16 +70,16 @@ final class ScreensTest: XCTestCase {
         XCTAssertTrue(app.buttons["Aleatório"].firstMatch.waitForExistence(timeout: 5))
         sleep(1); shot("6-album")
 
-        app.buttons["Busca"].tap()
+        tab("Busca")
         let field = app.textFields.firstMatch
         field.tap(); field.typeText("agua")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch.waitForExistence(timeout: 5))
         shot("7-busca")
 
-        app.buttons["Ajustes"].tap()
+        tab("Ajustes")
         app.buttons["Escuro"].tap()
         sleep(1); shot("8-ajustes-escuro")
-        app.buttons["Início"].tap()
+        tab("Início")
         sleep(1); shot("9-inicio-escuro")
     }
 
