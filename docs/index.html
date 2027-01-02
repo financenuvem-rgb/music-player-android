@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o Music Player para Android</title>
+<meta name="description" content="Reprodutor das músicas que já estão no seu celular, com letra sincronizada. Sem anúncios e sem cadastro.">
+<meta property="og:title" content="Music Player para Android">
+<meta property="og:description" content="Toca as músicas do seu celular, com letra sincronizada. Sem anúncios e sem cadastro.">
+<meta property="og:image" content="https://financenuvem-rgb.github.io/music-player-android/img/player.jpg">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#5c5c60;--card:#f0f0f0;--btn:#123a5e;--btnfg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0c0d;--fg:#f4f4f4;--mut:#a8a8ad;--card:#1c1c1e;--btn:#f2a65a;--btnfg:#111}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:auto;padding:40px 20px 56px;display:grid;gap:40px}
+h1{font-size:clamp(2.2rem,9vw,3.4rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 12px}
+h2{font-size:1.3rem;margin:0 0 12px}
+p{margin:0 0 20px}
+.mut{color:var(--mut);font-size:.94rem;margin:12px 0 0}
+.btn{display:block;text-align:center;background:var(--btn);color:var(--btnfg);font-weight:700;font-size:1.15rem;padding:18px 24px;border-radius:14px;text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.telas{display:flex;gap:14px;justify-content:center}
+.telas img{width:calc(50% - 7px);max-width:230px;height:auto;border-radius:18px;border:1px solid var(--card)}
+.passos{background:var(--card);border-radius:18px;padding:24px}
+ol{margin:0;padding-left:1.3em}
+li+li{margin-top:10px}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr;align-items:center;padding-top:72px}.passos{grid-column:1/-1}.btn{display:inline-block}}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Music Player</h1>
+    <p>Toca as músicas que já estão no seu celular, com letra sincronizada. Sem anúncios e sem cadastro.</p>
+    <a class="btn" href="https://github.com/financenuvem-rgb/music-player-android/releases/latest/download/MusicPlayer.apk">Baixar para Android</a>
+    <p class="mut">Versão de teste. Precisa de Android 8 ou mais novo.</p>
+    <p class="mut">Tem iPhone? <a href="iphone/" style="color:inherit;font-weight:700">Abrir a versão para iPhone</a></p>
+  </section>
+  <div class="telas">
+    <img src="img/player.jpg" width="384" height="856" alt="Tela do player tocando uma música">
+    <img src="img/inicio.jpg" width="384" height="856" alt="Tela inicial com as listas de músicas">
+  </div>
+  <section class="passos">
+    <h2>Como instalar</h2>
+    <ol>
+      <li>Toque em <b>Baixar para Android</b> e espere o download terminar.</li>
+      <li>Abra o arquivo <b>MusicPlayer.apk</b> pela notificação ou pela pasta Downloads.</li>
+      <li>Se o Android pedir, permita instalar apps desta fonte e toque em <b>Instalar</b>.</li>
+    </ol>
+    <p class="mut">Já tem o app? Instale por cima: suas listas continuam salvas.</p>
+  </section>
+</main>
+</body>
+</html>

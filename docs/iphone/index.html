@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Music Player</title>
+<meta name="description" content="Toca as músicas guardadas no seu iPhone. Sem anúncios e sem cadastro.">
+<meta property="og:title" content="Music Player para iPhone">
+<meta property="og:description" content="Abra no Safari e adicione à Tela de Início. Sem anúncios e sem cadastro.">
+<meta property="og:image" content="https://financenuvem-rgb.github.io/music-player-android/iphone/img/icon-512.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Music Player">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="view"></main>
+<div id="dock"><div id="mini"></div><nav id="tabs"></nav></div>
+<section id="player" hidden></section>
+<div id="sheet" hidden></div>
+<div id="toast" role="status" hidden></div>
+<input id="pick" type="file" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.aif,.aiff">
+<noscript>Ative o JavaScript para usar o Music Player.</noscript>
+</body>
+</html>
