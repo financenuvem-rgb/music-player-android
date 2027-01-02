@@ -1,0 +1,61 @@
+name: Publicar APK
+
+# Publica o APK já testado pelo CI, sem recompilar. O link fixo é:
+# https://github.com/financenuvem-rgb/music-player-android/releases/latest/download/MusicPlayer.apk
+on:
+  push:
+    branches: [ main, claude/project-thread-el8ui1 ]
+    paths: [ .github/versao-publicada.env, .github/workflows/publicar-apk.yml ]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency: publicar-apk
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar e conferir o APK testado
+        run: |
+          set -euo pipefail
+          . .github/versao-publicada.env
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .conclusion)" = success
+          gh run download "$RUN_ID" -n apks -D "$RUNNER_TEMP/apks"
+          cp "$(find "$RUNNER_TEMP/apks" -name app-play-debug.apk)" "$RUNNER_TEMP/MusicPlayer.apk"
+          cd "$RUNNER_TEMP"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${BT}aapt2" dump badging MusicPlayer.apk > badging.txt
+          head -1 badging.txt
+          grep -q "name='com.musicplayer.app' versionCode='$VERSION_CODE' versionName='$VERSAO" badging.txt
+          # Outra assinatura obrigaria a desinstalar e apagaria as listas do usuário.
+          "${BT}apksigner" verify --print-certs MusicPlayer.apk | tee certs.txt
+          grep -q "SHA-256 digest: 8cbbc96273f64a2d3d3937efd71a1e887b2e33ff34af1a001f30e1d8d0f31b60" certs.txt
+          sha256sum MusicPlayer.apk
+
+      - name: Publicar
+        run: |
+          set -euo pipefail
+          . .github/versao-publicada.env
+          if gh release view "v$VERSAO" >/dev/null 2>&1; then
+            echo "v$VERSAO já publicada; nada a fazer."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/notas.md" <<EOF
+          ## [⬇️ Baixar o aplicativo para Android](https://github.com/$GH_REPO/releases/download/v$VERSAO/MusicPlayer.apk)
+
+          1. Toque no link acima e espere o download terminar.
+          2. Abra o arquivo **MusicPlayer.apk**.
+          3. Se o Android pedir, permita instalar apps desta fonte e toque em **Instalar**.
+
+          Precisa de Android 8 ou mais novo. Para atualizar, instale por cima: suas listas continuam salvas.
+          EOF
+          gh release create "v$VERSAO" "$RUNNER_TEMP/MusicPlayer.apk" --latest \
+            --title "Music Player $VERSAO" --notes-file "$RUNNER_TEMP/notas.md"
