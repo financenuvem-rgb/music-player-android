@@ -89,7 +89,6 @@ struct RootView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background(Ink.surface.ignoresSafeArea(edges: .bottom))
-        .accessibilityElement(children: .contain).accessibilityAddTraits(.isTabBar)
     }
 }
 

@@ -17,6 +17,10 @@ final class ScreensTest: XCTestCase {
     private func tab(_ name: String) {
         let found = app.buttons.matching(identifier: name)
         if found.count != 1 { try? app.debugDescription.write(toFile: "/tmp/telas-ios/arvore.txt", atomically: true, encoding: .utf8) }
+        // Falha o teste, mas segue para capturar as outras telas.
+        continueAfterFailure = true
+        XCTAssertEqual(found.count, 1, "\(name) aparece mais de uma vez")
+        continueAfterFailure = false
         found.firstMatch.tap()
     }
 
