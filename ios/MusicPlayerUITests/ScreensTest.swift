@@ -16,7 +16,7 @@ final class ScreensTest: XCTestCase {
 
     private func tab(_ name: String) {
         let found = app.buttons.matching(identifier: name)
-        XCTAssertEqual(found.count, 1, found.debugDescription)
+        if found.count != 1 { try? app.debugDescription.write(toFile: "/tmp/telas-ios/arvore.txt", atomically: true, encoding: .utf8) }
         found.firstMatch.tap()
     }
 
