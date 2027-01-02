@@ -50,11 +50,13 @@ final class ScreensTest: XCTestCase {
         song.tap()
         XCTAssertTrue(app.buttons["mini-player"].waitForExistence(timeout: 5))
         sleep(1); shot("3-biblioteca")
+        check(!app.buttons["Tocar tudo"].exists, "as outras abas não ficam ao alcance do VoiceOver")
 
         app.buttons["mini-player"].tap()
         let progress = app.otherElements["player-progresso"]
         XCTAssertTrue(progress.waitForExistence(timeout: 5))
         sleep(3); shot("4-player")
+        check(!app.buttons["mini-player"].exists && !app.buttons["Biblioteca"].exists, "nada atrás do player ao alcance do VoiceOver")
         let before = progress.value as? String
         sleep(2)
         XCTAssertNotEqual(before, progress.value as? String, "o tempo precisa andar")
@@ -73,6 +75,18 @@ final class ScreensTest: XCTestCase {
         sleep(1); shot("5-fila")
         app.buttons["Fechar"].tap()
         app.buttons["Fechar player"].tap()
+        check(app.buttons["mini-player"].waitForExistence(timeout: 5), "mini-player de volta")
+
+        app.buttons["Mais opções de duna sem etiqueta"].tap()
+        app.buttons["Apagar do app"].firstMatch.tap()
+        check(app.staticTexts["Apagar duna sem etiqueta?"].waitForExistence(timeout: 5), "pede confirmação")
+        app.buttons["Apagar do app"].firstMatch.tap()
+        check(app.buttons["Mais opções de duna sem etiqueta"].waitForNonExistence(timeout: 5), "música apagada")
+
+        app.buttons["Mais opções de Barco"].tap()
+        app.buttons["Ir para o artista"].tap()
+        check(app.staticTexts["Nina Alves"].firstMatch.waitForExistence(timeout: 5) && app.navigationBars.buttons.firstMatch.exists, "artista aberto pelo menu")
+        app.navigationBars.buttons.firstMatch.tap()
 
         app.buttons["Álbuns"].firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Maré Alta'")).firstMatch.tap()

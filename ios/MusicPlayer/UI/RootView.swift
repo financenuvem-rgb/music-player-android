@@ -11,7 +11,8 @@ enum Tab: CaseIterable {
     }
 }
 
-/// Abas, mini-player encostado na barra e player por cima de tudo.
+/// Abas, mini-player encostado na barra e player em tela cheia.
+/// Abas e player usam as estruturas do sistema: o que não está visível sai da tela e o VoiceOver não alcança.
 struct RootView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(Player.self) private var player
@@ -26,38 +27,35 @@ struct RootView: View {
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                // Todas as abas ficam montadas para guardar a posição da lista.
-                ZStack {
+                TabView(selection: $tab) {
                     ForEach(Tab.allCases, id: \.self) { t in
                         NavigationStack(path: Binding(get: { paths[t] ?? NavigationPath() }, set: { paths[t] = $0 })) {
                             screen(t).background(Ink.background).toolbar(.hidden, for: .navigationBar)
                                 .navigationDestination(for: TrackGroup.self) { GroupScreen(group: $0) }
                         }
-                        .opacity(t == tab ? 1 : 0).allowsHitTesting(t == tab).accessibilityHidden(t != tab)
+                        .environment(\.openGroup) { paths[t, default: NavigationPath()].append($0) }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tag(t)
                     }
                 }
                 if player.track != nil { MiniPlayer(onOpen: { playerOpen = true }, onQueue: { queueOpen = true }) }
                 bar
             }
             .background(Ink.background)
-            .accessibilityHidden(playerOpen && player.track != nil)
-            if playerOpen, player.track != nil {
-                PlayerScreen(onClose: { playerOpen = false }, onQueue: { queueOpen = true }).transition(.move(edge: .bottom)).zIndex(1)
-            }
             if library.busy {
-                ProgressView("Atualizando a biblioteca…").padding(24).background(.regularMaterial, in: .rect(cornerRadius: 10)).zIndex(2)
+                ProgressView("Atualizando a biblioteca…").padding(24).background(.regularMaterial, in: .rect(cornerRadius: 10)).zIndex(1)
             }
         }
-        .animation(.easeOut(duration: 0.25), value: playerOpen)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .modifier(Importer(open: $importing))
         .sheet(isPresented: $queueOpen) { QueueScreen() }
+        .fullScreenCover(isPresented: $playerOpen) { PlayerScreen { playerOpen = false } }
         .alert("Biblioteca", isPresented: shown(library.message) { library.message = nil }) {} message: { Text(library.message ?? "") }
-        .alert("Reprodução", isPresented: shown(player.message) { player.message = nil }) {} message: { Text(player.message ?? "") }
+        .modifier(PlayerAlert(enabled: !playerOpen))
         .onChange(of: phase) { _, now in if now == .active { Task { await library.refresh() } } }
         .onChange(of: library.catalog.tracks) { player.libraryChanged() }
         .onChange(of: player.track == nil) { _, empty in if empty { playerOpen = false } }
-        .onOpenURL { url in Task { await library.importFiles([url]) } }
+        .onOpenURL { url in playerOpen = false; queueOpen = false; Task { await library.importFiles([url]) } }
     }
 
     private func shown(_ text: String?, clear: @escaping () -> Void) -> Binding<Bool> {
@@ -89,6 +87,23 @@ struct RootView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background(Ink.surface.ignoresSafeArea(edges: .bottom))
+    }
+}
+
+extension EnvironmentValues {
+    /// Abre um álbum ou artista na aba atual.
+    @Entry var openGroup: (TrackGroup) -> Void = { _ in }
+}
+
+/// Aviso de reprodução, mostrado pela tela que está à frente.
+struct PlayerAlert: ViewModifier {
+    @Environment(Player.self) private var player
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        content.alert("Reprodução", isPresented: Binding(get: { enabled && player.message != nil }, set: { if !$0, enabled { player.message = nil } })) {} message: {
+            Text(player.message ?? "")
+        }
     }
 }
 

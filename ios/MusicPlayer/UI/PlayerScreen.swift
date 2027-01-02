@@ -4,7 +4,7 @@ import SwiftUI
 struct PlayerScreen: View {
     @Environment(Player.self) private var player
     let onClose: () -> Void
-    let onQueue: () -> Void
+    @State private var queueOpen = false
     @State private var cover: Cover?
     @State private var pull: CGFloat = 0
     @State private var swipe: CGFloat = 0
@@ -45,6 +45,8 @@ struct PlayerScreen: View {
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .accessibilityAction(.escape, onClose)
+        .sheet(isPresented: $queueOpen) { QueueScreen() }
+        .modifier(PlayerAlert(enabled: true))
     }
 
     /// Para os lados troca a música; para baixo fecha.
@@ -54,7 +56,8 @@ struct PlayerScreen: View {
                 if abs(d.translation.width) > abs(d.translation.height) { swipe = d.translation.width; pull = 0 } else { pull = max(d.translation.height, 0); swipe = 0 }
             }
             .onEnded { _ in
-                if pull > 120 { onClose() } else if swipe < -72, player.queue.hasNext { player.next() } else if swipe > 72 { player.previous() }
+                if pull > 120 { onClose(); return }
+                if swipe < -72, player.queue.hasNext { player.next() } else if swipe > 72 { player.previous() }
                 withAnimation(.easeOut(duration: 0.2)) { swipe = 0; pull = 0 }
             }
     }
@@ -80,7 +83,7 @@ struct PlayerScreen: View {
                 Spacer()
                 toggle(player.queue.repeatMode == .one ? "repeat_one" : "repeat", "Repetir", repeatText, player.queue.repeatMode != .off) { player.cycleRepeat() }
             }
-            Button(action: onQueue) {
+            Button { queueOpen = true } label: {
                 HStack(spacing: 8) { Icon("queue"); Text("Fila").text(.button, Ink.onPlayer) }.foregroundStyle(Ink.onPlayer).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("player-fila")
         }

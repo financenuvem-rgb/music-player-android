@@ -115,7 +115,7 @@ struct GroupScreen: View {
             }.padding(.bottom, 16)
         }
         .ignoresSafeArea(edges: .top) // a capa vai até o topo, atrás do botão de voltar
-        .background(Ink.background).navigationBarTitleDisplayMode(.inline).tint(Ink.text)
+        .background(Ink.background).navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar).tint(Ink.text)
     }
 }
 

@@ -101,6 +101,7 @@ struct TrackRow: View {
 struct TrackMenu: View {
     @Environment(Player.self) private var player
     @Environment(LibraryStore.self) private var library
+    @Environment(\.openGroup) private var openGroup
     let track: Track
     @State private var confirming = false
 
@@ -108,8 +109,8 @@ struct TrackMenu: View {
         Menu {
             Button("Tocar a seguir") { player.playNext(track) }
             Button("Adicionar à fila") { player.addToQueue(track) }
-            if let album = library.catalog.album(of: track) { NavigationLink("Ir para o álbum", value: album) }
-            if let artist = library.catalog.artist(of: track) { NavigationLink("Ir para o artista", value: artist) }
+            if let album = library.catalog.album(of: track) { Button("Ir para o álbum") { openGroup(album) } }
+            if let artist = library.catalog.artist(of: track) { Button("Ir para o artista") { openGroup(artist) } }
             if track.source == .file { Button("Apagar do app", role: .destructive) { confirming = true } }
         } label: {
             Icon("more").foregroundStyle(Ink.secondary).frame(width: 48, height: 48).contentShape(Rectangle())
