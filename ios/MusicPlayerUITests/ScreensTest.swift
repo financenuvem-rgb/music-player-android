@@ -1,0 +1,84 @@
+import XCTest
+
+final class ScreensTest: XCTestCase {
+    private let app = XCUIApplication()
+    private let fixtures = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Fixtures").path
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func shot(_ name: String) {
+        let image = XCUIScreen.main.screenshot()
+        let a = XCTAttachment(screenshot: image)
+        a.name = name; a.lifetime = .keepAlways
+        add(a)
+        try? image.pngRepresentation.write(to: URL(filePath: "/tmp/telas-ios/\(name).png"))
+    }
+
+    func testCaminhoPrincipal() {
+        app.launchEnvironment = ["LIMPAR": "1"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Importar músicas"].firstMatch.waitForExistence(timeout: 20))
+        shot("1-vazio")
+        app.terminate()
+
+        app.launchEnvironment = ["LIMPAR": "1", "IMPORTAR": fixtures]
+        app.launch()
+        let alert = app.alerts["Biblioteca"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 30))
+        XCTAssertTrue(alert.staticTexts["4 músicas importadas. 1 arquivo não pôde ser importado."].exists)
+        alert.buttons.firstMatch.tap()
+        sleep(1); shot("2-inicio")
+
+        app.buttons["Biblioteca"].tap()
+        let song = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: 5))
+        song.tap()
+        XCTAssertTrue(app.buttons["mini-player"].waitForExistence(timeout: 5))
+        sleep(1); shot("3-biblioteca")
+
+        app.buttons["mini-player"].tap()
+        let progress = app.otherElements["player-progresso"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        sleep(3); shot("4-player")
+        let before = progress.value as? String
+        sleep(2)
+        XCTAssertNotEqual(before, progress.value as? String, "o tempo precisa andar")
+
+        // Em segundo plano continua tocando.
+        XCUIDevice.shared.press(.home)
+        sleep(4)
+        app.activate()
+        XCTAssertEqual(app.buttons["player-tocar"].label, "Pausar")
+        XCTAssertGreaterThan(seconds(progress.value as? String), seconds(before) + 4)
+
+        app.buttons["player-proxima"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'Barco'")).firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Fila"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Fila"].waitForExistence(timeout: 5))
+        sleep(1); shot("5-fila")
+        app.buttons["Fechar"].tap()
+        app.buttons["Fechar player"].tap()
+
+        app.buttons["Álbuns"].firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Maré Alta'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Aleatório"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1); shot("6-album")
+
+        app.buttons["Busca"].tap()
+        let field = app.textFields.firstMatch
+        field.tap(); field.typeText("agua")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Água Viva'")).firstMatch.waitForExistence(timeout: 5))
+        shot("7-busca")
+
+        app.buttons["Ajustes"].tap()
+        app.buttons["Escuro"].tap()
+        sleep(1); shot("8-ajustes-escuro")
+        app.buttons["Início"].tap()
+        sleep(1); shot("9-inicio-escuro")
+    }
+
+    private func seconds(_ value: String?) -> Int {
+        let parts = (value ?? "").components(separatedBy: " ").first?.split(separator: ":").compactMap { Int($0) } ?? []
+        return parts.reduce(0) { $0 * 60 + $1 }
+    }
+}
