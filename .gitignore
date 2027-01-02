@@ -11,3 +11,7 @@ build/
 *.jks
 *.keystore
 keystore.properties
+
+# Xcode
+xcuserdata/
+*.xcresult

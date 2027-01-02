@@ -1,0 +1,51 @@
+name: iOS
+
+# Runner macOS padrão: gratuito em repositório público. Não trocar por runner "large" ou "xlarge", que é cobrado.
+on:
+  push:
+    paths: [ 'ios/**', '.github/workflows/ios.yml' ]
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: App iPhone (build e simulador)
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulador
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([x["udid"] for k in sorted(d) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")][-1])')
+          xcrun simctl list devices | grep "$ID"
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          mkdir -p /tmp/telas-ios
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b | tail -1
+      - name: Build para iPhone (sem assinatura)
+        run: xcodebuild build -quiet -project MusicPlayer.xcodeproj -scheme MusicPlayer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO
+      - name: Testes no simulador
+        run: |
+          xcodebuild test -project MusicPlayer.xcodeproj -scheme MusicPlayer -destination "id=$ID" -derivedDataPath /tmp/dd -resultBundlePath /tmp/testes.xcresult -parallel-testing-enabled NO > /tmp/testes.log 2>&1 || { grep -E "error:|failed|Não aconteceu" /tmp/testes.log | sort -u | head -60; exit 1; }
+      - name: Resumo
+        if: always()
+        run: |
+          grep -E "warning: .*swift|\.swift.*warning:|Test [Cc]ase.*(passed|failed)|Executed" /tmp/testes.log | sort -u | head -40 || true
+      - name: Telas no log
+        if: always()
+        run: |
+          cd /tmp/telas-ios; sed -n '/^ARVORE/,/^FIM-ARVORE/p' /tmp/testes.log | head -400
+          for f in *.png; do [ -f "$f" ] || continue; sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$f" --out "${f%.png}.jpg" > /dev/null; done
+          echo "TELAS:$(tar cf - *.jpg | base64)" | tr -d '\n'; echo
+      - name: Telas e relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-telas-e-testes
+          path: |
+            /tmp/telas-ios/
+            /tmp/testes.xcresult
+          if-no-files-found: ignore
